@@ -1,2097 +1,3 @@
-
-Gemini
-New chat
-Library
-Images
-Scheduled
-Students
-
-More
-New notebook
-Introduction to Problem Solving and Algorithms
-I want to design an application android Use case: we are building a temple for that collecting dona
-Spindle Live Account Creation Draft
-Remove And Reset Outlook
-Sabarimala Leave Letter
-Faceless Instagram Earnings
-House Paint Colors
-Removing Classification Requests
-Hotspot No Internet Fix
-Career Transition Reframing
-Check IP via CMD
-Moto Edge 60 Fusion Flip Cover Lock
-శ్రీ అయ్యప్ప అష్టోత్తర శతనామావళి
-అయ్యప్ప స్వామి భిక్షా మంత్రాలు
-TTD ₹300 Ticket Booking Guide
-Diagnosing Ping TTL Expired Error
-Remove Moto G04 Screen PIN
-How to Reset Microsoft Edge
-Understanding SLAs in Zendesk
-PowerShell Script Request Continuation
-Fixing Teams Image Sending Issues
-How to Edit and Sign PDFs
-Shrimp Expert Consultation
-Lab Results Summary and Analysis
-Future of Smartphone Prices
-Checking Windows Services with PowerShell
-Conversation with Gemini
-I want to design an application android
-
-Use case: we are building a temple for that collecting donations
-
-For that I will enter donars name and amount
-
-The application should generate an receipt for the donor one in telugu and english and will enter phone number for that number the receipt should be shared and in background the list of donars and amount will be entered
-
-
-
-And atlast design this app should be shared with another person he will also do the same but the background data should be store in Google sheet so everyone person entered data will be stored at one sheet that will maintain consistency and no data loss
-
-
-
-Did you understand my concern?
-
-Yes, I understand your requirements completely. You need a lightweight, multi-user Android application for temple donation collection that handles bilingual receipts, instant sharing, and centralized cloud logging.
-
-Core Requirements Summary
-Data Entry: A simple form to enter the Donor's Name, Donation Amount, and Phone Number (along with an auto-generated Receipt Number and Date/Time).
-
-Bilingual Receipt Generation: Automatic creation of a formatted receipt (image or PDF) containing the temple's header and donation details in both Telugu and English.
-
-Instant Sharing: One-tap sharing of that receipt directly to the donor's phone number via WhatsApp (standard or WhatsApp Business) or SMS.
-
-Centralized Storage (Google Sheets): Every entry appends a new row to a single, shared Google Sheet in real time, capturing the donor details, receipt ID, and which volunteer/collector logged it.
-
-Multi-User Distribution: You can share the app (via an APK file or a no-code platform link) with other volunteers so everyone logs donations into the exact same master spreadsheet without overwriting each other's entries or losing data.
-
-Recommended Approaches to Build This
-Depending on how quickly you want to launch versus how much custom styling you want, there are two practical ways to build this:
-
-Approach	Best For	Pros	Cons
-1. Google AppSheet (No-Code)	Launching within 1–2 days with zero coding	Native Google Sheets integration, instant multi-user sharing via email/link, works offline and syncs later, built-in PDF receipt generation.	Customizing WhatsApp direct-to-number sharing and exact Telugu font layouts takes a bit of formula setup.
-2. Custom Android App (Kotlin / Flutter + Google Apps Script)	Full control over receipt design & 1-tap WhatsApp sharing	Exact custom receipt card (temple photo/logo + crisp Telugu/English typography), direct intent to open the donor's WhatsApp chat with the receipt attached, free to distribute via APK.	Requires writing code and setting up a free Google Apps Script webhook to push data to the Google Sheet.
-Key Technical Details to Keep in Mind
-Receipt Numbering: When two people collect donations simultaneously, sequential numbers (001, 002) can collide if generated offline. Using a collector prefix + timestamp (e.g., A-1024 for Volunteer A, B-1025 for Volunteer B) prevents duplicate receipt numbers.
-
-Telugu Rendering: Standard PDF libraries sometimes break Telugu compound characters (gunintalu and vattulu). Generating the receipt as a high-resolution PNG/JPG image from a styled screen layout (or using a Unicode Telugu font like Noto Sans Telugu) ensures the text renders cleanly on any donor's phone.
-
-WhatsApp Sharing: On Android, an app cannot silently send a WhatsApp message in the background without using the paid WhatsApp Business Cloud API. Instead, the standard approach is clicking "Generate & Share", which immediately opens WhatsApp directly to the donor's phone number with the receipt image attached—you just tap Send.
-
-Provide the complete code and setup steps to build a custom Android app (Kotlin or Flutter) connected to a Google Sheet via Google Apps Script, with bilingual Telugu and English receipt generation and WhatsApp sharing.
-
-Below is the complete, production-ready implementation using Flutter and Google Apps Script.
-
-Flutter is the ideal choice here because it renders Unicode Telugu fonts natively via Skia/Impeller without broken ligatures (vattulu/gunintalu), captures the exact receipt widget as a crisp high-resolution PNG image, pushes the record to your shared Google Sheet, and opens WhatsApp directly to the donor's phone number with the receipt image attached.
-
-Architecture Overview
-Google Sheet + Apps Script Webhook: Acts as a zero-cost, concurrent-safe database using LockService so two volunteers submitting donations at the exact same second never overwrite each other's rows.
-
-Flutter Android App:
-
-Stores the volunteer's Collector Name / Code locally (e.g., VOL-A, VOL-B) so every receipt gets a collision-free Receipt ID (VOL-A-261213-0945).
-
-Renders a styled Bilingual Receipt Card (Telugu + English) off-screen/on-screen using Noto Sans Telugu and captures it as a PNG.
-
-Logs the donation to Google Sheets in the background and launches WhatsApp directly to the donor's +91 phone number with the PNG receipt attached.
-
-End-to-End Build & Setup Steps
-1
-Create the Master Google Sheet
-Open Google Sheets and create a new spreadsheet named Temple Donations Master.
-
-Rename the first tab at the bottom to Donations.
-
-In Row 1, enter these exact column headers (A1 to G1):
-
-A1: Timestamp
-
-B1: Receipt ID
-
-C1: Collector
-
-D1: Donor Name
-
-E1: Phone Number
-
-F1: Amount (INR)
-
-G1: Payment Mode
-
-Copy the Spreadsheet ID from the browser URL ([https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit](https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit)).
-
-2
-Deploy the Google Apps Script Webhook
-Handles concurrent writes from multiple phones safely
-Inside your Google Sheet, click Extensions → Apps Script.
-
-Delete any boilerplate code in Code.gs and paste the Google Apps Script Code provided in the section below.
-
-Replace YOUR_SPREADSHEET_ID_HERE with your actual Spreadsheet ID.
-
-Click Save (Ctrl+S), then click Deploy → New deployment.
-
-Click the gear icon next to Select type and choose Web app:
-
-Description: Temple Donation Logger v1
-
-Execute as: Me
-
-Who has access: Anyone
-
-Click Deploy, authorize permissions when prompted, and copy the generated Web app URL ([https://script.google.com/macros/s/.../exec](https://script.google.com/macros/s/.../exec)).
-
-3
-Create the Flutter Project & Add Dependencies
-Run the following commands in your terminal:
-
-Bash
-flutter create temple_donations
-cd temple_donations
-Replace pubspec.yaml dependencies with the packages listed below (http, google_fonts, path_provider, shared_preferences, intl) and run flutter pub get.
-
-Update android/app/src/main/AndroidManifest.xml to add internet access and Android 11+ package visibility queries for WhatsApp (com.whatsapp and com.whatsapp.w4b) plus the native FileProvider configuration so Android allows sharing the receipt PNG directly to a specific phone number.
-
-4
-Add the Native Android Share Helper & Dart Code
-Add the small Kotlin MethodChannel snippet in MainActivity.kt (provided below). Standard share sheets ask you to pick a contact every time; passing jid (91XXXXXXXXXX@s.whatsapp.net) via Intent.ACTION_SEND attaches the PNG receipt and jumps straight into that donor's WhatsApp chat.
-
-Paste the complete lib/main.dart code and replace YOUR_APPS_SCRIPT_WEB_APP_URL with your deployed script URL.
-
-5
-Build & Distribute the APK to Other Collectors
-Run flutter build apk --release in your project folder.
-
-Locate the generated file at build/app/outputs/flutter-apk/app-release.apk.
-
-Share this APK via WhatsApp or Google Drive with your fellow volunteers. When each volunteer opens the app for the first time, they enter their Collector Name/ID once—and all their receipts automatically sync to the same master Google Sheet.
-
-1. Google Apps Script Backend (Code.gs)
-Paste this into Extensions → Apps Script inside your Google Sheet:
-
-JavaScript
-const SPREADSHEET_ID = "YOUR_SPREADSHEET_ID_HERE";
-const SHEET_NAME = "Donations";
-
-function doPost(e) {
-  // LockService prevents row collisions if two volunteers submit simultaneously
-  const lock = LockService.getScriptLock();
-  lock.tryLock(10000);
-
-  try {
-    const data = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheetByName(SHEET_NAME);
-
-    // Format timestamp in IST
-    const timestamp = Utilities.formatDate(
-      new Date(),
-      "Asia/Kolkata",
-      "yyyy-MM-dd HH:mm:ss"
-    );
-
-    // Prevent duplicate Receipt IDs if a retry occurs
-    const receiptId = data.receiptId || "";
-    const lastRow = sheet.getLastRow();
-    if (lastRow > 1) {
-      const existingIds = sheet.getRange(2, 2, lastRow - 1, 1).getValues().flat();
-      if (existingIds.includes(receiptId)) {
-        return createJsonResponse({ status: "duplicate", receiptId: receiptId });
-      }
-    }
-
-    sheet.appendRow([
-      timestamp,
-      receiptId,
-      data.collector || "Unknown",
-      data.donorName || "",
-      "'" + (data.phone || ""), // Leading apostrophe preserves +91 formatting
-      Number(data.amount) || 0,
-      data.paymentMode || "Cash"
-    ]);
-
-    return createJsonResponse({ status: "success", receiptId: receiptId });
-  } catch (err) {
-    return createJsonResponse({ status: "error", message: err.toString() });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function createJsonResponse(payload) {
-  return ContentService.createTextOutput(JSON.stringify(payload))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-2. Flutter Configuration Files
-pubspec.yaml (Dependencies)
-YAML
-dependencies:
-  flutter:
-    sdk: flutter
-  http: ^1.2.2
-  google_fonts: ^6.2.1
-  path_provider: ^2.1.4
-  shared_preferences: ^2.3.2
-  intl: ^0.19.0
-android/app/src/main/AndroidManifest.xml
-Add <uses-permission android:name="android.permission.INTERNET" />, the <queries> block for WhatsApp, and the <provider> block inside <application>:
-
-XML
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Required on Android 11+ to detect WhatsApp & WhatsApp Business -->
-    <queries>
-        <package android:name="com.whatsapp" />
-        <package android:name="com.whatsapp.w4b" />
-    </queries>
-
-    <application
-        android:label="Temple Seva Receipt"
-        android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
-
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- FileProvider to safely pass the receipt PNG URI to WhatsApp -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
-
-        <meta-data
-            android:name="flutterEmbedding"
-            android:value="2" />
-    </application>
-</manifest>
-android/app/src/main/res/xml/file_paths.xml (Create this file)
-XML
-<?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <cache-path name="shared_receipts" path="/" />
-</paths>
-android/app/src/main/kotlin/.../MainActivity.kt
-Replace your MainActivity.kt with this code to handle direct WhatsApp image + caption sharing to a specific phone number (with automatic fallback to WhatsApp Business or standard share sheet if needed):
-
-Kotlin
-package com.example.temple_donations // <-- Keep your actual package name on line 1
-
-import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
-import java.io.File
-
-class MainActivity : FlutterActivity() {
-    private val CHANNEL = "com.temple.donations/whatsapp"
-
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
-            if (call.method == "shareReceiptToWhatsApp") {
-                val phone = call.argument<String>("phone") ?: ""
-                val filePath = call.argument<String>("filePath") ?: ""
-                val message = call.argument<String>("message") ?: ""
-
-                try {
-                    shareImageDirectly(phone, filePath, message)
-                    result.success(true)
-                } catch (e: Exception) {
-                    result.error("SHARE_ERROR", e.message, null)
-                }
-            } else {
-                result.notImplemented()
-            }
-        }
-    }
-
-    private fun shareImageDirectly(phone: String, filePath: String, message: String) {
-        val imageFile = File(filePath)
-        val uri = FileProvider.getUriForFile(
-            this,
-            "${applicationContext.packageName}.fileprovider",
-            imageFile
-        )
-
-        // Clean phone number to digits only (e.g., 919876543210)
-        val cleanPhone = phone.replace(Regex("[^0-9]"), "")
-        val jid = "$cleanPhone@s.whatsapp.net"
-
-        val targetPackage = when {
-            isPackageInstalled("com.whatsapp") -> "com.whatsapp"
-            isPackageInstalled("com.whatsapp.w4b") -> "com.whatsapp.w4b"
-            else -> null
-        }
-
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, message)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            if (targetPackage != null) {
-                setPackage(targetPackage)
-                putExtra("jid", jid)
-            }
-        }
-
-        if (targetPackage != null) {
-            startActivity(sendIntent)
-        } else {
-            startActivity(Intent.createChooser(sendIntent, "Share Temple Receipt"))
-        }
-    }
-
-    private fun isPackageInstalled(packageName: String): Boolean {
-        return try {
-            packageManager.getPackageInfo(packageName, 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
-}
-3. Complete Flutter App (lib/main.dart)
-Replace lib/main.dart with the code below. Customize templeNameEnglish and templeNameTelugu at the top of DonationHomePage to match your temple's name.
-
-Dart
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
-
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-void main() {
-  runApp(const TempleDonationApp());
-}
-
-class TempleDonationApp extends StatelessWidget {
-  const TempleDonationApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Temple Seva Receipt',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFD84315), // Deep Temple Saffron/Maroon
-          primary: const Color(0xFFB71C1C),
-          secondary: const Color(0xFFE65100),
-        ),
-        useMaterial3: true,
-      ),
-      home: const DonationHomePage(),
-    );
-  }
-}
-
-class DonationHomePage extends StatefulWidget {
-  const DonationHomePage({super.key});
-
-  @override
-  State<DonationHomePage> createState() => _DonationHomePageState();
-}
-
-class _DonationHomePageState extends State<DonationHomePage> {
-  // =========================================================================
-  // CONFIGURATION: Update these 3 constants for your Temple
-  // =========================================================================
-  static const String webAppUrl = "YOUR_APPS_SCRIPT_WEB_APP_URL";
-  static const String templeNameTelugu = "శ్రీ సీతారామ చంద్ర స్వామి వారి దేవస్థానం";
-  static const String templeNameEnglish = "SRI SEETHARAMA CHANDRA SWAMY TEMPLE";
-  static const String templeLocation = "ఆలయ నిర్మాణ నిధి • Temple Construction Fund";
-  // =========================================================================
-
-  static const MethodChannel _whatsAppChannel =
-      MethodChannel('com.temple.donations/whatsapp');
-
-  final _formKey = GlobalKey<FormState>();
-  final GlobalKey _receiptBoundaryKey = GlobalKey();
-
-  final TextEditingController _donorNameController = TextEditingController();
-  final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
-
-  String _collectorCode = "";
-  String _paymentMode = "Cash / నగదు";
-  bool _isSubmitting = false;
-
-  // Live preview variables
-  String _currentReceiptId = "";
-  String _formattedDate = "";
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCollectorIdentity();
-    _refreshReceiptMetadata();
-  }
-
-  Future<void> _loadCollectorIdentity() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedName = prefs.getString('collector_code') ?? '';
-    if (savedName.isEmpty) {
-      if (mounted) _promptCollectorSetup();
-    } else {
-      setState(() {
-        _collectorCode = savedName;
-        _refreshReceiptMetadata();
-      });
-    }
-  }
-
-  void _refreshReceiptMetadata() {
-    final now = DateTime.now();
-    final prefix = _collectorCode.isNotEmpty
-        ? _collectorCode.toUpperCase().replaceAll(' ', '')
-        : 'VOL';
-    final stamp = DateFormat('yyMMdd-HHmmss').format(now);
-    setState(() {
-      _currentReceiptId = "$prefix-$stamp";
-      _formattedDate = DateFormat('dd-MM-yyyy  hh:mm a').format(now);
-    });
-  }
-
-  Future<void> _promptCollectorSetup() async {
-    final controller = TextEditingController(text: _collectorCode);
-    await showDialog(
-      context: context,
-      barrierDismissible: _collectorCode.isNotEmpty,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Volunteer / Collector ID"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              "Enter your short name or code (e.g., VARMA or VOL1). This tags your entries in the shared Google Sheet.",
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: "Collector Name / Code",
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              if (val.isNotEmpty) {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setString('collector_code', val);
-                setState(() {
-                  _collectorCode = val;
-                  _refreshReceiptMetadata();
-                });
-                if (ctx.mounted) Navigator.pop(ctx);
-              }
-            },
-            child: const Text("Save"),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Captures the Bilingual Receipt Widget as a high-resolution PNG file
-  Future<File> _captureReceiptPng() async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    final boundary = _receiptBoundaryKey.currentContext!.findRenderObject()
-        as RenderRepaintBoundary;
-    final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-    final ByteData? byteData =
-        await image.toByteData(format: ui.ImageByteFormat.png);
-    final Uint8List pngBytes = byteData!.buffer.asUint8List();
-
-    final tempDir = await getTemporaryDirectory();
-    final file = File('${tempDir.path}/Receipt_$_currentReceiptId.png');
-    await file.writeAsBytes(pngBytes);
-    return file;
-  }
-
-  /// Sends donation record to Google Sheets via Apps Script
-  Future<bool> _logToGoogleSheet({
-    required String receiptId,
-    required String donorName,
-    required String phone,
-    required String amount,
-  }) async {
-    try {
-      final response = await http.post(
-        Uri.parse(webAppUrl),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "receiptId": receiptId,
-          "collector": _collectorCode,
-          "donorName": donorName,
-          "phone": phone,
-          "amount": amount,
-          "paymentMode": _paymentMode,
-        }),
-      );
-
-      // Google Apps Script often responds with a 302 redirect on POST after executing
-      return response.statusCode == 200 || response.statusCode == 302;
-    } catch (e) {
-      debugPrint("Google Sheet Sync Error: $e");
-      return false;
-    }
-  }
-
-  String _normalizeIndianPhone(String raw) {
-    String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length == 10) {
-      return "91$digits";
-    }
-    return digits;
-  }
-
-  Future<void> _submitAndShare() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSubmitting = true);
-    _refreshReceiptMetadata();
-
-    final donorName = _donorNameController.text.trim();
-    final amount = _amountController.text.trim();
-    final normalizedPhone = _normalizeIndianPhone(_phoneController.text.trim());
-    final receiptId = _currentReceiptId;
-
-    // 1. Generate Bilingual Receipt Image
-    final receiptFile = await _captureReceiptPng();
-
-    // 2. Save to Master Google Sheet
-    final sheetSaved = await _logToGoogleSheet(
-      receiptId: receiptId,
-      donorName: donorName,
-      phone: "+$normalizedPhone",
-      amount: amount,
-    );
-
-    setState(() => _isSubmitting = false);
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          sheetSaved
-              ? "Saved to Google Sheet ($receiptId)"
-              : "Receipt created! (Check internet for Sheet sync)",
-        ),
-        backgroundColor: sheetSaved ? Colors.green.shade800 : Colors.orange.shade800,
-      ),
-    );
-
-    // 3. Open WhatsApp directly to donor's phone with receipt attached
-    final caption = "🙏 నమస్కారం $donorName గారు,\n"
-        "$templeNameTelugu నిర్మాణ నిధికి మీరు అందించిన ₹$amount విరాళానికి హృదయపూర్వక ధన్యవాదాలు.\n\n"
-        "Thank you $donorName for your generous contribution of ₹$amount towards $templeNameEnglish.\n"
-        "Receipt No: $receiptId";
-
-    await _whatsAppChannel.invokeMethod('shareReceiptToWhatsApp', {
-      'phone': normalizedPhone,
-      'filePath': receiptFile.path,
-      'message': caption,
-    });
-
-    // 4. Clear form for next donor
-    _donorNameController.clear();
-    _amountController.clear();
-    _phoneController.clear();
-    _refreshReceiptMetadata();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final donorPreview = _donorNameController.text.trim().isEmpty
-        ? "దాత పేరు / Donor Name"
-        : _donorNameController.text.trim();
-    final amountPreview = _amountController.text.trim().isEmpty
-        ? "0"
-        : _amountController.text.trim();
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFF8E1),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFB71C1C),
-        foregroundColor: Colors.white,
-        title: const Text("Temple Seva Receipt"),
-        actions: [
-          TextButton.icon(
-            onPressed: _promptCollectorSetup,
-            icon: const Icon(Icons.person, color: Colors.amberAccent, size: 18),
-            label: Text(
-              _collectorCode.isEmpty ? "Set ID" : _collectorCode,
-              style: const TextStyle(color: Colors.amberAccent),
-            ),
-          )
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Donor Name Input
-              TextFormField(
-                controller: _donorNameController,
-                onChanged: (_) => setState(() {}),
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: "Donor Name / దాత పేరు *",
-                  prefixIcon: Icon(Icons.person_outline),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? "Enter donor name" : null,
-              ),
-              const SizedBox(height: 12),
-
-              // Amount Input
-              TextFormField(
-                controller: _amountController,
-                onChanged: (_) => setState(() {}),
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: "Donation Amount (₹) / విరాళం మొత్తం *",
-                  prefixIcon: Icon(Icons.currency_rupee),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return "Enter amount";
-                  if (double.tryParse(v.trim()) == null) return "Invalid number";
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-
-              // Donor WhatsApp Number Input
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: "WhatsApp Phone Number / ఫోన్ నంబర్ *",
-                  hintText: "10-digit mobile number",
-                  prefixIcon: Icon(Icons.phone_android),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) {
-                  final digits = (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                  if (digits.length < 10) return "Enter valid 10-digit phone number";
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-
-              // Payment Mode Dropdown
-              DropdownButtonFormField<String>(
-                value: _paymentMode,
-                decoration: const InputDecoration(
-                  labelText: "Payment Mode / చెల్లింపు విధానం",
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(value: "Cash / నగదు", child: Text("Cash / నగదు")),
-                  DropdownMenuItem(value: "UPI / PhonePe / GPay", child: Text("UPI / PhonePe / GPay")),
-                  DropdownMenuItem(value: "Bank Transfer / Cheque", child: Text("Bank Transfer / Cheque")),
-                ],
-                onChanged: (val) {
-                  if (val != null) setState(() => _paymentMode = val);
-                },
-              ),
-              const SizedBox(height: 20),
-
-              // Submit & Share Action Button
-              SizedBox(
-                height: 54,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF1B5E20),
-                  ),
-                  onPressed: _isSubmitting ? null : _submitAndShare,
-                  icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Icon(Icons.share),
-                  label: Text(
-                    _isSubmitting
-                        ? "Saving & Generating Receipt..."
-                        : "Save to Sheet & Share on WhatsApp",
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-              const Text(
-                "Live Bilingual Receipt Preview (రసీదు నమూనా):",
-                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.brown),
-              ),
-              const SizedBox(height: 8),
-
-              // ===============================================================
-              // BILINGUAL RECEIPT CARD (Captured as High-Res PNG)
-              // ===============================================================
-              RepaintBoundary(
-                key: _receiptBoundaryKey,
-                child: Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFDE7),
-                    border: Border.all(color: const Color(0xFFB71C1C), width: 3),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        "॥ శ్రీ మాత్రే నమః ॥",
-                        style: GoogleFonts.notoSansTelugu(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFB71C1C),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        templeNameTelugu,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.notoSansTelugu(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF880E4F),
-                        ),
-                      ),
-                      Text(
-                        templeNameEnglish,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
-                          color: Color(0xFF4E342E),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        templeLocation,
-                        style: GoogleFonts.notoSansTelugu(
-                          fontSize: 12,
-                          color: Colors.brown.shade700,
-                        ),
-                      ),
-                      const Divider(color: Color(0xFFB71C1C), thickness: 1.5, height: 20),
-
-                      // Receipt Header Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFB71C1C),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          "విరాళ రసీదు • DONATION RECEIPT",
-                          style: GoogleFonts.notoSansTelugu(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Receipt Number & Date Row
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "No: $_currentReceiptId",
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            _formattedDate,
-                            style: const TextStyle(fontSize: 11, color: Colors.black87),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Donor Name Block
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          "దాత పేరు / Received with thanks from:",
-                          style: GoogleFonts.notoSansTelugu(
-                            fontSize: 12,
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          donorPreview,
-                          style: GoogleFonts.notoSansTelugu(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Amount Box
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFECB3),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFF8F00)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "విరాళం మొత్తం\nDonation Amount",
-                              style: GoogleFonts.notoSansTelugu(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              "₹ $amountPreview /-",
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFFB71C1C),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Mode: $_paymentMode",
-                            style: GoogleFonts.notoSansTelugu(fontSize: 11),
-                          ),
-                          Text(
-                            "Seva by: $_collectorCode",
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 20),
-                      Text(
-                        "లోకాః సమస్తాః సుఖినో భవంతు • భగవంతుని కృప ఎల్లప్పుడూ ఉండాలని కోరుకుంటూ",
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.notoSansTelugu(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF4E342E),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-How Multi-User Consistency & Data Integrity Work
-Zero Overwrites (LockService): When two volunteers submit entries at the same moment, Google Apps Script queues the second request for up to 10 seconds until the first appendRow() finishes.
-
-Duplicate Guard: If a volunteer taps submit twice on a slow network, the script checks existing Receipt ID values in Column B and ignores duplicates.
-
-Collector Accountability: Every row records which volunteer (Collector) generated the receipt, making evening cash/UPI reconciliation across multiple collectors straightforward.
-
-Add a second tab in the Flutter app that fetches today's donations from the Google Sheet via doGet and shows total amount collected per volunteer.
-
-To add a Today's Summary tab that pulls live totals from your shared Google Sheet, you need to add a doGet(e) handler to your Google Apps Script and update lib/main.dart with a BottomNavigationBar (Tab 1: New Receipt, Tab 2: Today's Summary).
-
-1. Updated Google Apps Script (Code.gs)
-Replace your existing Code.gs with the code below. The new doGet(e) function filters rows matching today's IST date (yyyy-MM-dd), aggregates totals per volunteer (Collector), and returns both the volunteer breakdown and today's individual receipts.
-
-Important Deployment Step: Whenever you edit Code.gs, you must click Deploy → Manage deployments → Edit (pencil icon) → Version: New version → Deploy so the existing Web App URL serves the updated doGet endpoint.
-
-JavaScript
-const SPREADSHEET_ID = "YOUR_SPREADSHEET_ID_HERE";
-const SHEET_NAME = "Donations";
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.tryLock(10000);
-
-  try {
-    const data = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheetByName(SHEET_NAME);
-
-    const timestamp = Utilities.formatDate(
-      new Date(),
-      "Asia/Kolkata",
-      "yyyy-MM-dd HH:mm:ss"
-    );
-
-    const receiptId = data.receiptId || "";
-    const lastRow = sheet.getLastRow();
-    if (lastRow > 1) {
-      const existingIds = sheet.getRange(2, 2, lastRow - 1, 1).getValues().flat();
-      if (existingIds.includes(receiptId)) {
-        return createJsonResponse({ status: "duplicate", receiptId: receiptId });
-      }
-    }
-
-    sheet.appendRow([
-      timestamp,
-      receiptId,
-      data.collector || "Unknown",
-      data.donorName || "",
-      "'" + (data.phone || ""),
-      Number(data.amount) || 0,
-      data.paymentMode || "Cash"
-    ]);
-
-    return createJsonResponse({ status: "success", receiptId: receiptId });
-  } catch (err) {
-    return createJsonResponse({ status: "error", message: err.toString() });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function doGet(e) {
-  try {
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheetByName(SHEET_NAME);
-    const lastRow = sheet.getLastRow();
-
-    const todayStr = Utilities.formatDate(
-      new Date(),
-      "Asia/Kolkata",
-      "yyyy-MM-dd"
-    );
-
-    if (lastRow <= 1) {
-      return createJsonResponse({
-        status: "success",
-        date: todayStr,
-        grandTotal: 0,
-        totalCount: 0,
-        byCollector: [],
-        entries: []
-      });
-    }
-
-    // Columns: 0:Timestamp, 1:ReceiptID, 2:Collector, 3:DonorName, 4:Phone, 5:Amount, 6:Mode
-    const rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
-
-    let grandTotal = 0;
-    let totalCount = 0;
-    const collectorMap = {};
-    const entries = [];
-
-    for (let i = 0; i < rows.length; i++) {
-      const rawTs = rows[i][0];
-      let rowDateStr = "";
-
-      if (rawTs instanceof Date) {
-        rowDateStr = Utilities.formatDate(rawTs, "Asia/Kolkata", "yyyy-MM-dd");
-      } else {
-        rowDateStr = String(rawTs).substring(0, 10);
-      }
-
-      if (rowDateStr === todayStr) {
-        const receiptId = String(rows[i][1]);
-        const collector = String(rows[i][2] || "Unknown").trim();
-        const donorName = String(rows[i][3]);
-        const amount = Number(rows[i][5]) || 0;
-        const paymentMode = String(rows[i][6]);
-
-        grandTotal += amount;
-        totalCount += 1;
-
-        if (!collectorMap[collector]) {
-          collectorMap[collector] = { collector: collector, total: 0, count: 0 };
-        }
-        collectorMap[collector].total += amount;
-        collectorMap[collector].count += 1;
-
-        entries.push({
-          receiptId: receiptId,
-          collector: collector,
-          donorName: donorName,
-          amount: amount,
-          paymentMode: paymentMode
-        });
-      }
-    }
-
-    // Sort volunteers by highest collection first
-    const byCollector = Object.values(collectorMap).sort((a, b) => b.total - a.total);
-
-    return createJsonResponse({
-      status: "success",
-      date: todayStr,
-      grandTotal: grandTotal,
-      totalCount: totalCount,
-      byCollector: byCollector,
-      entries: entries.reverse() // Most recent entries at the top
-    });
-  } catch (err) {
-    return createJsonResponse({ status: "error", message: err.toString() });
-  }
-}
-
-function createJsonResponse(payload) {
-  return ContentService.createTextOutput(JSON.stringify(payload))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-2. Updated Flutter App (lib/main.dart)
-This complete lib/main.dart keeps all the bilingual receipt generation and direct WhatsApp sharing features on Tab 1 (New Receipt) and adds Tab 2 (Today's Summary) with pull-to-refresh, a grand total banner, per-volunteer totals, and today's recent entries list.
-
-No extra packages are required beyond what you already added to pubspec.yaml.
-
-Dart
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
-
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-void main() {
-  runApp(const TempleDonationApp());
-}
-
-class AppConfig {
-  static const String webAppUrl = "YOUR_APPS_SCRIPT_WEB_APP_URL";
-  static const String templeNameTelugu = "శ్రీ సీతారామ చంద్ర స్వామి వారి దేవస్థానం";
-  static const String templeNameEnglish = "SRI SEETHARAMA CHANDRA SWAMY TEMPLE";
-  static const String templeLocation = "ఆలయ నిర్మాణ నిధి • Temple Construction Fund";
-}
-
-class TempleDonationApp extends StatelessWidget {
-  const TempleDonationApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Temple Seva Receipt',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFD84315),
-          primary: const Color(0xFFB71C1C),
-          secondary: const Color(0xFFE65100),
-        ),
-        useMaterial3: true,
-      ),
-      home: const MainNavigationScreen(),
-    );
-  }
-}
-
-class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
-
-  @override
-  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
-}
-
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _selectedIndex = 0;
-  String _collectorCode = "";
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCollectorIdentity();
-  }
-
-  Future<void> _loadCollectorIdentity() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedName = prefs.getString('collector_code') ?? '';
-    if (savedName.isEmpty) {
-      if (mounted) _promptCollectorSetup();
-    } else {
-      setState(() => _collectorCode = savedName);
-    }
-  }
-
-  Future<void> _promptCollectorSetup() async {
-    final controller = TextEditingController(text: _collectorCode);
-    await showDialog(
-      context: context,
-      barrierDismissible: _collectorCode.isNotEmpty,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Volunteer / Collector ID"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              "Enter your short name or code (e.g., VARMA or VOL1). This tags your entries in the shared Google Sheet.",
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: "Collector Name / Code",
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              if (val.isNotEmpty) {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setString('collector_code', val);
-                setState(() => _collectorCode = val);
-                if (ctx.mounted) Navigator.pop(ctx);
-              }
-            },
-            child: const Text("Save"),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFF8E1),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFB71C1C),
-        foregroundColor: Colors.white,
-        title: Text(
-          _selectedIndex == 0 ? "Temple Seva Receipt" : "Today's Collection Summary",
-        ),
-        actions: [
-          TextButton.icon(
-            onPressed: _promptCollectorSetup,
-            icon: const Icon(Icons.person, color: Colors.amberAccent, size: 18),
-            label: Text(
-              _collectorCode.isEmpty ? "Set ID" : _collectorCode,
-              style: const TextStyle(color: Colors.amberAccent),
-            ),
-          )
-        ],
-      ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          DonationEntryTab(collectorCode: _collectorCode),
-          const TodaySummaryTab(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: "New Receipt",
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics),
-            label: "Today's Summary",
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// TAB 1: DONATION ENTRY & BILINGUAL RECEIPT GENERATOR
-// =============================================================================
-class DonationEntryTab extends StatefulWidget {
-  final String collectorCode;
-  const DonationEntryTab({super.key, required this.collectorCode});
-
-  @override
-  State<DonationEntryTab> createState() => _DonationEntryTabState();
-}
-
-class _DonationEntryTabState extends State<DonationEntryTab> {
-  static const MethodChannel _whatsAppChannel =
-      MethodChannel('com.temple.donations/whatsapp');
-
-  final _formKey = GlobalKey<FormState>();
-  final GlobalKey _receiptBoundaryKey = GlobalKey();
-
-  final TextEditingController _donorNameController = TextEditingController();
-  final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
-
-  String _paymentMode = "Cash / నగదు";
-  bool _isSubmitting = false;
-
-  String _currentReceiptId = "";
-  String _formattedDate = "";
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshReceiptMetadata();
-  }
-
-  @override
-  void didUpdateWidget(covariant DonationEntryTab oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.collectorCode != widget.collectorCode) {
-      _refreshReceiptMetadata();
-    }
-  }
-
-  void _refreshReceiptMetadata() {
-    final now = DateTime.now();
-    final prefix = widget.collectorCode.isNotEmpty
-        ? widget.collectorCode.toUpperCase().replaceAll(' ', '')
-        : 'VOL';
-    final stamp = DateFormat('yyMMdd-HHmmss').format(now);
-    setState(() {
-      _currentReceiptId = "$prefix-$stamp";
-      _formattedDate = DateFormat('dd-MM-yyyy  hh:mm a').format(now);
-    });
-  }
-
-  Future<File> _captureReceiptPng() async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    final boundary = _receiptBoundaryKey.currentContext!.findRenderObject()
-        as RenderRepaintBoundary;
-    final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-    final ByteData? byteData =
-        await image.toByteData(format: ui.ImageByteFormat.png);
-    final Uint8List pngBytes = byteData!.buffer.asUint8List();
-
-    final tempDir = await getTemporaryDirectory();
-    final file = File('${tempDir.path}/Receipt_$_currentReceiptId.png');
-    await file.writeAsBytes(pngBytes);
-    return file;
-  }
-
-  Future<bool> _logToGoogleSheet({
-    required String receiptId,
-    required String donorName,
-    required String phone,
-    required String amount,
-  }) async {
-    try {
-      final response = await http.post(
-        Uri.parse(AppConfig.webAppUrl),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "receiptId": receiptId,
-          "collector": widget.collectorCode,
-          "donorName": donorName,
-          "phone": phone,
-          "amount": amount,
-          "paymentMode": _paymentMode,
-        }),
-      );
-      return response.statusCode == 200 || response.statusCode == 302;
-    } catch (e) {
-      debugPrint("Google Sheet Sync Error: $e");
-      return false;
-    }
-  }
-
-  String _normalizeIndianPhone(String raw) {
-    String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length == 10) return "91$digits";
-    return digits;
-  }
-
-  Future<void> _submitAndShare() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSubmitting = true);
-    _refreshReceiptMetadata();
-
-    final donorName = _donorNameController.text.trim();
-    final amount = _amountController.text.trim();
-    final normalizedPhone = _normalizeIndianPhone(_phoneController.text.trim());
-    final receiptId = _currentReceiptId;
-
-    final receiptFile = await _captureReceiptPng();
-
-    final sheetSaved = await _logToGoogleSheet(
-      receiptId: receiptId,
-      donorName: donorName,
-      phone: "+$normalizedPhone",
-      amount: amount,
-    );
-
-    setState(() => _isSubmitting = false);
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          sheetSaved
-              ? "Saved to Google Sheet ($receiptId)"
-              : "Receipt created! (Check internet for Sheet sync)",
-        ),
-        backgroundColor:
-            sheetSaved ? Colors.green.shade800 : Colors.orange.shade800,
-      ),
-    );
-
-    final caption = "🙏 నమస్కారం $donorName గారు,\n"
-        "${AppConfig.templeNameTelugu} నిర్మాణ నిధికి మీరు అందించిన ₹$amount విరాళానికి హృదయపూర్వక ధన్యవాదాలు.\n\n"
-        "Thank you $donorName for your generous contribution of ₹$amount towards ${AppConfig.templeNameEnglish}.\n"
-        "Receipt No: $receiptId";
-
-    await _whatsAppChannel.invokeMethod('shareReceiptToWhatsApp', {
-      'phone': normalizedPhone,
-      'filePath': receiptFile.path,
-      'message': caption,
-    });
-
-    _donorNameController.clear();
-    _amountController.clear();
-    _phoneController.clear();
-    _refreshReceiptMetadata();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final donorPreview = _donorNameController.text.trim().isEmpty
-        ? "దాత పేరు / Donor Name"
-        : _donorNameController.text.trim();
-    final amountPreview = _amountController.text.trim().isEmpty
-        ? "0"
-        : _amountController.text.trim();
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextFormField(
-              controller: _donorNameController,
-              onChanged: (_) => setState(() {}),
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: "Donor Name / దాత పేరు *",
-                prefixIcon: Icon(Icons.person_outline),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? "Enter donor name" : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _amountController,
-              onChanged: (_) => setState(() {}),
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: "Donation Amount (₹) / విరాళం మొత్తం *",
-                prefixIcon: Icon(Icons.currency_rupee),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return "Enter amount";
-                if (double.tryParse(v.trim()) == null) return "Invalid number";
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: "WhatsApp Phone Number / ఫోన్ నంబర్ *",
-                hintText: "10-digit mobile number",
-                prefixIcon: Icon(Icons.phone_android),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) {
-                final digits = (v ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                if (digits.length < 10) return "Enter valid 10-digit phone number";
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: _paymentMode,
-              decoration: const InputDecoration(
-                labelText: "Payment Mode / చెల్లింపు విధానం",
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(),
-              ),
-              items: const [
-                DropdownMenuItem(value: "Cash / నగదు", child: Text("Cash / నగదు")),
-                DropdownMenuItem(
-                    value: "UPI / PhonePe / GPay",
-                    child: Text("UPI / PhonePe / GPay")),
-                DropdownMenuItem(
-                    value: "Bank Transfer / Cheque",
-                    child: Text("Bank Transfer / Cheque")),
-              ],
-              onChanged: (val) {
-                if (val != null) setState(() => _paymentMode = val);
-              },
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 54,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF1B5E20),
-                ),
-                onPressed: _isSubmitting ? null : _submitAndShare,
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Icon(Icons.share),
-                label: Text(
-                  _isSubmitting
-                      ? "Saving & Generating Receipt..."
-                      : "Save to Sheet & Share on WhatsApp",
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              "Live Bilingual Receipt Preview (రసీదు నమూనా):",
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.brown),
-            ),
-            const SizedBox(height: 8),
-            RepaintBoundary(
-              key: _receiptBoundaryKey,
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFDE7),
-                  border: Border.all(color: const Color(0xFFB71C1C), width: 3),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      "॥ శ్రీ మాత్రే నమః ॥",
-                      style: GoogleFonts.notoSansTelugu(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFFB71C1C),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      AppConfig.templeNameTelugu,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.notoSansTelugu(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF880E4F),
-                      ),
-                    ),
-                    Text(
-                      AppConfig.templeNameEnglish,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                        color: Color(0xFF4E342E),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      AppConfig.templeLocation,
-                      style: GoogleFonts.notoSansTelugu(
-                        fontSize: 12,
-                        color: Colors.brown.shade700,
-                      ),
-                    ),
-                    const Divider(
-                        color: Color(0xFFB71C1C), thickness: 1.5, height: 20),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB71C1C),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        "విరాళ రసీదు • DONATION RECEIPT",
-                        style: GoogleFonts.notoSansTelugu(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "No: $_currentReceiptId",
-                          style: const TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          _formattedDate,
-                          style: const TextStyle(
-                              fontSize: 11, color: Colors.black87),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        "దాత పేరు / Received with thanks from:",
-                        style: GoogleFonts.notoSansTelugu(
-                          fontSize: 12,
-                          color: Colors.black54,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        donorPreview,
-                        style: GoogleFonts.notoSansTelugu(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFECB3),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFF8F00)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "విరాళం మొత్తం\nDonation Amount",
-                            style: GoogleFonts.notoSansTelugu(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            "₹ $amountPreview /-",
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFFB71C1C),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "Mode: $_paymentMode",
-                          style: GoogleFonts.notoSansTelugu(fontSize: 11),
-                        ),
-                        Text(
-                          "Seva by: ${widget.collectorCode}",
-                          style: const TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 20),
-                    Text(
-                      "లోకాః సమస్తాః సుఖినో భవంతు • భగవంతుని కృప ఎల్లప్పుడూ ఉండాలని కోరుకుంటూ",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.notoSansTelugu(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF4E342E),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// TAB 2: TODAY'S COLLECTION SUMMARY (FETCHED VIA doGet)
-// =============================================================================
-class TodaySummaryTab extends StatefulWidget {
-  const TodaySummaryTab({super.key});
-
-  @override
-  State<TodaySummaryTab> createState() => _TodaySummaryTabState();
-}
-
-class _TodaySummaryTabState extends State<TodaySummaryTab> {
-  bool _isLoading = true;
-  String? _errorMessage;
-
-  String _dateStr = "";
-  double _grandTotal = 0;
-  int _totalCount = 0;
-  List> _byCollector = [];
-  List> _entries = [];
-
-  final NumberFormat _currencyFormat = NumberFormat('#,##,##0', 'en_IN');
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchTodaySummary();
-  }
-
-  Future<void> _fetchTodaySummary() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      // http.get automatically follows Google Apps Script's 302 redirect
-      final response = await http.get(Uri.parse(AppConfig.webAppUrl));
-
-      if (response.statusCode == 200) {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
-
-        if (json['status'] == 'success') {
-          setState(() {
-            _dateStr = json['date'] ?? '';
-            _grandTotal = (json['grandTotal'] as num?)?.toDouble() ?? 0;
-            _totalCount = (json['totalCount'] as num?)?.toInt() ?? 0;
-            _byCollector =
-                List>.from(json['byCollector'] ?? []);
-            _entries = List>.from(json['entries'] ?? []);
-            _isLoading = false;
-          });
-        } else {
-          setState(() {
-            _errorMessage = json['message'] ?? "Unknown script error";
-            _isLoading = false;
-          });
-        }
-      } else {
-        setState(() {
-          _errorMessage = "Server returned status ${response.statusCode}";
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        _errorMessage = "Could not connect to Google Sheet. Check internet.";
-        _isLoading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off, size: 48, color: Colors.red),
-              const SizedBox(height: 12),
-              Text(_errorMessage!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _fetchTodaySummary,
-                icon: const Icon(Icons.refresh),
-                label: const Text("Retry"),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _fetchTodaySummary,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Grand Total Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFB71C1C), Color(0xFFD84315)],
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      "Today's Total ($_dateStr)",
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                    IconButton(
-                      onPressed: _fetchTodaySummary,
-                      icon: const Icon(Icons.refresh, color: Colors.white),
-                      tooltip: "Refresh Totals",
-                    ),
-                  ],
-                ),
-                Text(
-                  "₹ ${_currencyFormat.format(_grandTotal)}",
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "$_totalCount receipts issued today across ${_byCollector.length} volunteer(s)",
-                  style: const TextStyle(color: Colors.amberAccent, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Per-Volunteer Breakdown Section
-          const Text(
-            "Collection by Volunteer (వాలంటీర్ల వారీగా వివరాలు)",
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF4E342E),
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          if (_byCollector.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text("No donations recorded yet today."),
-              ),
-            )
-          else
-            ..._byCollector.map((vol) {
-              final name = vol['collector'] ?? 'Unknown';
-              final total = (vol['total'] as num?)?.toDouble() ?? 0;
-              final count = (vol['count'] as num?)?.toInt() ?? 0;
-
-              return Card(
-                color: Colors.white,
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: const Color(0xFFFFECB3),
-                    foregroundColor: const Color(0xFFB71C1C),
-                    child: Text(
-                      name.toString().isNotEmpty
-                          ? name.toString()[0].toUpperCase()
-                          : "?",
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  title: Text(
-                    name.toString(),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text("$count receipt(s)"),
-                  trailing: Text(
-                    "₹ ${_currencyFormat.format(total)}",
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1B5E20),
-                    ),
-                  ),
-                ),
-              );
-            }),
-
-          const SizedBox(height: 20),
-
-          // Recent Entries Today Section
-          const Text(
-            "Today's Receipts Log (నేటి రసీదుల జాబితా)",
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF4E342E),
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          ..._entries.map((item) {
-            final donor = item['donorName'] ?? '';
-            final amount = (item['amount'] as num?)?.toDouble() ?? 0;
-            final collector = item['collector'] ?? '';
-            final receiptId = item['receiptId'] ?? '';
-            final mode = item['paymentMode'] ?? '';
-
-            return Card(
-              color: Colors.white,
-              margin: const EdgeInsets.only(bottom: 6),
-              child: ListTile(
-                dense: true,
-                title: Text(
-                  donor.toString(),
-                  style: GoogleFonts.notoSansTelugu(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-                subtitle: Text("$receiptId • By $collector ($mode)"),
-                trailing: Text(
-                  "₹ ${_currencyFormat.format(amount)}",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-}
-What This Adds for Evening Reconciliation
-Indian Rupee Formatting: Uses en_IN formatting (₹ 1,25,000) for quick reading.
-
-Volunteer-Wise Totals: Automatically groups today's rows by Collector and ranks them from highest to lowest total, showing both the total rupee amount and receipt count per person.
-
-Pull-to-Refresh & Refresh Button: Volunteers can swipe down or tap the refresh icon at the end of the day to verify all receipts synced to the master sheet before handing over cash/UPI records.
-
-Build the application
-
-I will build the complete, mobile-first Progressive Web App (PWA) for the Temple Donation & Bilingual Receipt Generator (Telugu + English) in a single HTML file, complete with Google Sheets sync, PNG receipt export, WhatsApp sharing, and a real-time summary tab.
-
-Temple Seva Receipt Generator
-
-
-
-How to Use & Share with Volunteers
-Test Immediately: You can preview and use the app right away—every receipt generates a high-resolution bilingual PNG, shares to WhatsApp, and logs locally on your device.
-
-Connect Your Shared Google Sheet (2 Minutes):
-
-Tap the Table icon () in the top bar of the app and tap Copy Apps Script Code.
-
-Paste it into Extensions → Apps Script in your Google Sheet, deploy it as a Web App (Anyone access), and paste the URL into the app's Settings ().
-
-Share with Other Volunteers:
-
-Host this single HTML file on any free static host (such as GitHub Pages, Netlify, or Vercel) and send the link to your fellow volunteers.
-
-On their Android phones, they can open the link in Chrome and tap Add to Home Screen to install it like a native Android app. Each volunteer enters their own Collector ID once, and all entries sync automatically into your single master Google Sheet.
-
-How to host it
-
-Since the app is a single index.html file, you can host it for free in under two minutes with HTTPS (which is required so Android phones allow installing it to the Home Screen and sharing receipt images).
-
-Option 1: Netlify Drop (Fastest — No Account or Git Needed to Start)
-Save the generated code on your laptop as a file named index.html inside a new empty folder (for example, temple-app/index.html).
-
-Open app.netlify.com/drop in your browser.
-
-Drag and drop the temple-app folder onto the page.
-
-Netlify immediately generates a live https://...netlify.app link.
-
-Sign up for a free Netlify account on that screen if you want to claim the site permanently and give it a clean custom subdomain (e.g., temple-seva-receipts.netlify.app).
-
-Option 2: GitHub Pages (Best if You Want Easy Code Updates Later)
-Create a free account at github.com and click New repository (name it temple-donations and keep it Public).
-
-Click uploading an existing file, upload your index.html, and click Commit changes.
-
-Go to the repository's Settings → Pages (in the left sidebar).
-
-Under Build and deployment → Branch, select main and folder / (root), then click Save.
-
-Wait about 1 minute and refresh the page—your live link (https://<your-username>.github.io/temple-donations/) will appear at the top.
-
-Option 3: Vercel (Drag-and-Drop or CLI)
-Go to vercel.com and sign in with GitHub or email.
-
-Click Add New… → Project (or drag your temple-app folder directly into the dashboard).
-
-Click Deploy to get an instant [https://...vercel.app](https://...vercel.app) URL.
-
-Sharing & Installing on Volunteers' Android Phones
-Once you have your https:// link:
-
-Configure Once & Share: Open the link on your phone, tap the Settings () icon, paste your Google Apps Script Web App URL and Temple Name, and save.
-
-Send the Link: Share the hosted URL via WhatsApp with your fellow volunteers along with the Google Apps Script Web App URL (or pre-fill DEFAULT_SCRIPT_URL directly inside index.html before uploading so volunteers do not have to paste it manually).
-
-Install Like an Android App: On each volunteer's Android phone:
-
-Open the link in Google Chrome.
-
-Tap the three-dot menu (⋮) in the top-right corner.
-
-Tap Add to Home screen → Install (or Add).
-
-It will now appear on their phone's home screen with an app icon and open full-screen without the browser address bar.
-
-Want me to show where in index.html to hardcode your Google Apps Script URL before uploading?
-
-Yes
-Iam using git hub I have created repository please make code file and I will download it after that I will upload it to git
-
-Your index.html file is ready to download and upload to your GitHub repository:
-
-HTML icon
-index
- HTML 
-Quick Steps to Upload to GitHub & Go Live
-Optional Pre-Configuration (Recommended): Before uploading to GitHub, you can open index.html in any text editor (like Notepad or VS Code) and paste your deployed Google Apps Script Web App URL into scriptUrl: "" inside the DEFAULTS block (around line 315) along with your temple's Telugu and English names. That way, any volunteer who opens your link is already connected to your master Google Sheet without needing to paste the URL manually.
-
-Upload to Your GitHub Repository:
-
-Open your repository on GitHub.
-
-Click Add file → Upload files.
-
-Drag and drop index.html into the upload box and click Commit changes.
-
-Turn On GitHub Pages:
-
-In your repository, go to Settings → Pages (left sidebar).
-
-Under Branch, select main and / (root), then click Save.
-
-Refresh the page after ~1 minute to copy your live https://<username>.github.io/<repo-name>/ URL.
-
-Install on Android Phones:
-
-Open that URL in Chrome on your phone (and your volunteers' phones), tap ⋮ (Menu) → Add to Home screen → Install, and set each person's Collector ID once.
-
-
-
-
-
-
-
-Gemini is AI and can make mistakes.
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2131,7 +37,6 @@ Gemini is AI and can make mistakes.
       background-size: 18px 18px;
       background-position: 0 0, 9px 9px;
     }
-    /* Hide scrollbar for clean mobile feel */
     ::-webkit-scrollbar {
       width: 4px;
     }
@@ -2183,105 +88,122 @@ Gemini is AI and can make mistakes.
   </div>
 
   <!-- ===================================================================== -->
-  <!-- TAB 1: NEW DONATION & RECEIPT GENERATOR                               -->
+  <!-- TAB 1: STEP 1 (ENTER DETAILS & SAVE) -> STEP 2 (PREVIEW & SHARE)      -->
   <!-- ===================================================================== -->
   <main id="tabEntry" class="p-4 space-y-4 flex-1">
-    <form id="donationForm" onsubmit="handleGenerateAndShare(event)" class="space-y-3.5">
-      <!-- Donor Name -->
-      <div>
-        <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-          Donor Name / దాత పేరు <span class="text-red-600">*</span>
-        </label>
-        <div class="relative">
-          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-stone-400">
-            <i class="fa-solid fa-user"></i>
-          </span>
-          <input type="text" id="donorName" required oninput="updateLivePreview()"
-            placeholder="Enter donor full name (English or తెలుగు)"
-            class="w-full pl-9 pr-3 py-2.5 bg-white border border-stone-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent shadow-sm" />
-        </div>
-      </div>
 
-      <!-- Donation Amount -->
-      <div>
-        <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-          Donation Amount (₹) / విరాళం మొత్తం <span class="text-red-600">*</span>
-        </label>
-        <div class="relative">
-          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-stone-500 font-bold">
-            ₹
-          </span>
-          <input type="number" id="donationAmount" required min="1" step="any" oninput="updateLivePreview()"
-            placeholder="e.g., 1116"
-            class="w-full pl-9 pr-3 py-2.5 bg-white border border-stone-300 rounded-xl text-base font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent shadow-sm" />
-        </div>
-        <!-- Quick Amount Chips -->
-        <div class="flex gap-1.5 mt-1.5 overflow-x-auto pb-1">
-          <button type="button" onclick="setQuickAmount(116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹116</button>
-          <button type="button" onclick="setQuickAmount(516)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹516</button>
-          <button type="button" onclick="setQuickAmount(1116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹1,116</button>
-          <button type="button" onclick="setQuickAmount(5116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹5,116</button>
-          <button type="button" onclick="setQuickAmount(10116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹10,116</button>
-        </div>
-      </div>
-
-      <!-- Donor WhatsApp Phone Number -->
-      <div>
-        <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-          WhatsApp Phone Number / ఫోన్ నంబర్ <span class="text-red-600">*</span>
-        </label>
-        <div class="relative flex">
-          <span class="inline-flex items-center px-3 bg-stone-100 border border-r-0 border-stone-300 rounded-l-xl text-sm font-bold text-stone-600">
-            +91
-          </span>
-          <input type="tel" id="donorPhone" required maxlength="10" pattern="[0-9]{10}"
-            placeholder="10-digit mobile number"
-            class="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-r-xl text-sm font-semibold tracking-wide focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent shadow-sm" />
-        </div>
-      </div>
-
-      <!-- Payment Mode -->
-      <div>
-        <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-          Payment Mode / చెల్లింపు విధానం
-        </label>
-        <select id="paymentMode" onchange="updateLivePreview()"
-          class="w-full px-3 py-2.5 bg-white border border-stone-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#B71C1C] shadow-sm telugu-font">
-          <option value="Cash / నగదు">Cash / నగదు</option>
-          <option value="UPI / PhonePe / GPay">UPI / PhonePe / GPay</option>
-          <option value="Bank Transfer / Cheque">Bank Transfer / Cheque</option>
-        </select>
-      </div>
-
-      <!-- Primary Submit & Share Button -->
-      <button type="submit" id="submitBtn"
-        class="w-full py-3.5 px-4 bg-[#1B5E20] hover:bg-green-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2.5 text-sm transition">
-        <i class="fa-brands fa-whatsapp text-xl"></i>
-        <span>Save & Share Bilingual Receipt</span>
-      </button>
-    </form>
-
-    <!-- LIVE BILINGUAL RECEIPT PREVIEW CARD -->
-    <div class="pt-2">
-      <div class="flex items-center justify-between mb-1.5">
-        <span class="text-xs font-bold text-stone-600 uppercase tracking-wider telugu-font">
-          Live Receipt Preview (రసీదు నమూనా)
+    <!-- STEP 1: DONOR ENTRY FORM -->
+    <div id="entryFormCard" class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+      <div class="flex items-center justify-between border-b border-stone-100 pb-2.5 mb-3.5">
+        <span class="text-xs font-extrabold text-[#B71C1C] uppercase tracking-wider">
+          Step 1: Enter Donor Details
         </span>
-        <button type="button" onclick="downloadPreviewOnly()" class="text-xs font-semibold text-[#B71C1C] hover:underline flex items-center gap-1">
-          <i class="fa-solid fa-download"></i> Download PNG
+        <span class="text-[11px] font-semibold text-stone-500 telugu-font">దాత వివరాలు</span>
+      </div>
+
+      <form id="donationForm" onsubmit="handleSaveDonation(event)" class="space-y-3.5">
+        <!-- Donor Name -->
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
+            Donor Name / దాత పేరు <span class="text-red-600">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-stone-400">
+              <i class="fa-solid fa-user"></i>
+            </span>
+            <input type="text" id="donorName" required
+              placeholder="Enter donor full name (English or తెలుగు)"
+              class="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent" />
+          </div>
+        </div>
+
+        <!-- Donation Amount -->
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
+            Donation Amount (₹) / విరాళం మొత్తం <span class="text-red-600">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-stone-500 font-bold">
+              ₹
+            </span>
+            <input type="number" id="donationAmount" required min="1" step="any"
+              placeholder="e.g., 1116"
+              class="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-base font-bold text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent" />
+          </div>
+          <!-- Quick Amount Chips -->
+          <div class="flex gap-1.5 mt-1.5 overflow-x-auto pb-1">
+            <button type="button" onclick="setQuickAmount(116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹116</button>
+            <button type="button" onclick="setQuickAmount(516)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹516</button>
+            <button type="button" onclick="setQuickAmount(1116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹1,116</button>
+            <button type="button" onclick="setQuickAmount(5116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹5,116</button>
+            <button type="button" onclick="setQuickAmount(10116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹10,116</button>
+          </div>
+        </div>
+
+        <!-- Donor WhatsApp Phone Number -->
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
+            WhatsApp Phone Number / ఫోన్ నంబర్ <span class="text-red-600">*</span>
+          </label>
+          <div class="relative flex">
+            <span class="inline-flex items-center px-3 bg-stone-100 border border-r-0 border-stone-300 rounded-l-xl text-sm font-bold text-stone-600">
+              +91
+            </span>
+            <input type="tel" id="donorPhone" required maxlength="10" pattern="[0-9]{10}"
+              placeholder="10-digit mobile number"
+              class="w-full px-3 py-2.5 bg-stone-50 border border-stone-300 rounded-r-xl text-sm font-semibold tracking-wide focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent" />
+          </div>
+        </div>
+
+        <!-- Payment Mode -->
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
+            Payment Mode / చెల్లింపు విధానం
+          </label>
+          <select id="paymentMode"
+            class="w-full px-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] telugu-font">
+            <option value="Cash / నగదు">Cash / నగదు</option>
+            <option value="UPI / PhonePe / GPay">UPI / PhonePe / GPay</option>
+            <option value="Bank Transfer / Cheque">Bank Transfer / Cheque</option>
+          </select>
+        </div>
+
+        <!-- SAVE BUTTON -->
+        <button type="submit" id="saveBtn"
+          class="w-full py-3.5 px-4 bg-[#B71C1C] hover:bg-red-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm transition">
+          <i class="fa-solid fa-floppy-disk text-base"></i>
+          <span>Save to Google Sheet & Generate Preview</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- STEP 2: SAVED RECEIPT PREVIEW & WHATSAPP SHARE (Shown AFTER Save) -->
+    <div id="receiptPreviewSection" class="hidden space-y-3.5">
+      <!-- Confirmation Banner -->
+      <div class="bg-green-50 border border-green-300 rounded-xl p-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <div>
+            <p class="text-xs font-extrabold text-green-900" id="savedBannerTitle">Saved Successfully!</p>
+            <p class="text-[11px] text-green-700" id="savedBannerSub">Verify receipt below & share on WhatsApp</p>
+          </div>
+        </div>
+        <button type="button" onclick="startNewEntry()" class="text-xs font-bold text-[#B71C1C] bg-white border border-red-200 px-2.5 py-1.5 rounded-lg shadow-sm">
+          + New Entry
         </button>
       </div>
 
       <!-- CAPTURE TARGET ELEMENT -->
       <div id="receiptCaptureArea" class="receipt-pattern border-[3px] border-[#B71C1C] rounded-2xl p-4 shadow-md relative overflow-hidden">
-        <!-- Decorative Top Corners -->
         <div class="text-center">
           <p class="text-xs font-bold text-[#B71C1C] telugu-font">॥ శ్రీ మాత్రే నమః ॥</p>
           <h2 id="rcptTempleTelugu" class="text-lg font-extrabold text-[#880E4F] telugu-font leading-snug mt-0.5">
-            శ్రీ సీతారామ చంద్ర స్వామి వారి దేవస్థానం
+            శ్రీ మహాలక్ష్మి అమ్మవారి దేవస్థానం కేశవరం
           </h2>
           <p id="rcptTempleEnglish" class="text-xs font-extrabold text-stone-800 tracking-wide uppercase">
-            SRI SEETHARAMA CHANDRA SWAMY TEMPLE
+            SRI MAHALAKSHMI TEMPLE
           </p>
           <p id="rcptTempleSub" class="text-[11px] text-stone-600 telugu-font mt-0.5">
             ఆలయ నిర్మాణ నిధి • Temple Construction Fund
@@ -2290,28 +212,24 @@ Gemini is AI and can make mistakes.
 
         <div class="my-2.5 border-t-2 border-dashed border-[#B71C1C]/40"></div>
 
-        <!-- Badge -->
         <div class="flex justify-center mb-3">
           <span class="bg-[#B71C1C] text-white text-[11px] font-bold px-3.5 py-1 rounded-full tracking-wide telugu-font shadow-sm">
             విరాళ రసీదు • DONATION RECEIPT
           </span>
         </div>
 
-        <!-- Receipt ID & Timestamp -->
         <div class="flex justify-between items-center text-[11px] font-semibold text-stone-700 bg-amber-100/70 px-2.5 py-1.5 rounded-lg border border-amber-200 mb-3">
-          <span>No: <strong id="rcptIdPreview" class="text-stone-900">VOL-0000</strong></span>
-          <span id="rcptDatePreview">13-12-2026</span>
+          <span>No: <strong id="rcptIdPreview" class="text-stone-900">GOPI-0000</strong></span>
+          <span id="rcptDatePreview">13/12/2026</span>
         </div>
 
-        <!-- Donor Name -->
         <div class="mb-3">
           <p class="text-[11px] text-stone-500 telugu-font">దాత పేరు / Received with thanks from:</p>
           <p id="rcptDonorPreview" class="text-lg font-extrabold text-stone-900 telugu-font border-b border-stone-300 pb-1 mt-0.5">
-            దాత పేరు / Donor Name
+            Donor Name
           </p>
         </div>
 
-        <!-- Amount Box -->
         <div class="bg-[#FFECB3] border border-[#FF8F00] rounded-xl p-3 flex items-center justify-between mb-3">
           <div>
             <p class="text-xs font-bold text-stone-800 telugu-font">విరాళం మొత్తం</p>
@@ -2322,16 +240,35 @@ Gemini is AI and can make mistakes.
           </div>
         </div>
 
-        <!-- Footer Metadata -->
         <div class="flex justify-between items-center text-[11px] text-stone-700 font-medium mb-2">
           <span class="telugu-font">Mode: <strong id="rcptModePreview">Cash / నగదు</strong></span>
-          <span>Collector: <strong id="rcptCollectorPreview">VOL</strong></span>
+          <span>Collector: <strong id="rcptCollectorPreview">GOPI</strong></span>
         </div>
 
         <div class="border-t border-stone-300 pt-2 text-center">
           <p class="text-[10px] font-semibold text-stone-700 telugu-font leading-relaxed">
             లోకాః సమస్తాః సుఖినో భవంతు • భగవంతుని కృప ఎల్లప్పుడూ ఉండాలని కోరుకుంటూ
           </p>
+        </div>
+      </div>
+
+      <!-- SHARE & DOWNLOAD ACTION BUTTONS -->
+      <div class="space-y-2 pt-1">
+        <button type="button" id="shareWhatsAppBtn" onclick="shareSavedReceipt()"
+          class="w-full py-3.5 px-4 bg-[#1B5E20] hover:bg-green-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2.5 text-sm transition">
+          <i class="fa-brands fa-whatsapp text-xl"></i>
+          <span id="shareBtnLabel">Share Receipt on WhatsApp</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="downloadSavedReceiptPng()"
+            class="py-2.5 px-3 bg-white hover:bg-stone-50 text-stone-800 font-bold rounded-xl border border-stone-300 text-xs flex items-center justify-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-download text-[#B71C1C]"></i> Download PNG
+          </button>
+          <button type="button" onclick="startNewEntry()"
+            class="py-2.5 px-3 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-xl border border-amber-300 text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> Next Donor
+          </button>
         </div>
       </div>
     </div>
@@ -2341,7 +278,6 @@ Gemini is AI and can make mistakes.
   <!-- TAB 2: TODAY'S SUMMARY & VOLUNTEER BREAKDOWN                          -->
   <!-- ===================================================================== -->
   <section id="tabSummary" class="hidden p-4 space-y-4 flex-1">
-    <!-- Grand Total Banner -->
     <div class="bg-gradient-to-br from-[#B71C1C] to-[#E65100] text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
       <div class="flex justify-between items-start">
         <div>
@@ -2355,7 +291,6 @@ Gemini is AI and can make mistakes.
       </div>
     </div>
 
-    <!-- Per-Volunteer Breakdown -->
     <div>
       <h3 class="text-xs font-extrabold text-stone-700 uppercase tracking-wider mb-2 telugu-font">
         Collection by Volunteer (వాలంటీర్ల వారీగా వివరాలు)
@@ -2367,7 +302,6 @@ Gemini is AI and can make mistakes.
       </div>
     </div>
 
-    <!-- Today's Entries List -->
     <div>
       <h3 class="text-xs font-extrabold text-stone-700 uppercase tracking-wider mb-2 telugu-font">
         Today's Receipts Log (నేటి రసీదుల జాబితా)
@@ -2400,9 +334,9 @@ Gemini is AI and can make mistakes.
         <h3 class="font-bold text-base">Volunteer / Collector ID</h3>
       </div>
       <p class="text-xs text-stone-600 leading-relaxed">
-        Enter your short name or volunteer code (e.g., <strong>VARMA</strong> or <strong>VOL1</strong>). Every receipt you issue will be tagged with your ID in the shared Google Sheet.
+        Enter your short name or volunteer code (e.g., <strong>GOPI</strong> or <strong>VOL1</strong>). Every receipt you issue will be tagged with your ID in the shared Google Sheet.
       </p>
-      <input type="text" id="collectorInput" placeholder="e.g., VARMA"
+      <input type="text" id="collectorInput" placeholder="e.g., GOPI"
         class="w-full px-3 py-2.5 border border-stone-300 rounded-xl text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#B71C1C]" />
       <button onclick="saveCollectorId()" class="w-full py-2.5 bg-[#B71C1C] text-white font-bold rounded-xl text-sm">
         Save Volunteer ID
@@ -2422,9 +356,9 @@ Gemini is AI and can make mistakes.
 
       <div>
         <label class="block text-xs font-bold text-stone-700 mb-1">Google Apps Script Web App URL</label>
-        <input type="url" id="settingScriptUrl" placeholder="https://script.google.com/macros/s/.../exec"
+        <input type="https://script.google.com/macros/s/AKfycbzm9wBFDkJw-7BzFeCwwMhB53IifTATqLQoTGtHL63_yFq5uEjYiY82kv44J3d-ETA/exec" id="settingScriptUrl" placeholder="https://script.google.com/macros/s/.../exec"
           class="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#B71C1C]" />
-        <p class="text-[11px] text-stone-500 mt-1">All volunteers using this same URL will save rows into one master Google Sheet.</p>
+        <p class="text-[11px] text-stone-500 mt-1">Must end with <code>/exec</code>. All volunteers using this URL save to one shared Google Sheet.</p>
       </div>
 
       <div>
@@ -2462,36 +396,65 @@ Gemini is AI and can make mistakes.
       </div>
 
       <ol class="text-xs text-stone-600 list-decimal pl-4 space-y-1">
-        <li>Create a Google Sheet with tab name <strong>Donations</strong> and headers: <code>Timestamp | Receipt ID | Collector | Donor Name | Phone | Amount | Mode</code></li>
-        <li>Open <strong>Extensions → Apps Script</strong>, paste the code below, and click <strong>Deploy → New deployment → Web app</strong> (Access: <em>Anyone</em>).</li>
-        <li>Copy the Web App URL and paste it inside this app's <strong>Settings (<i class="fa-solid fa-gear"></i>)</strong>.</li>
+        <li>Create a Google Sheet with tab name <strong>Donations</strong> (or any first sheet) and headers: <code>Timestamp | Receipt ID | Collector | Donor Name | Phone | Amount | Mode</code></li>
+        <li>Open <strong>Extensions → Apps Script</strong>, paste the code below, and click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
+        <li>Copy the <code>/exec</code> Web App URL and paste it inside this app's <strong>Settings (<i class="fa-solid fa-gear"></i>)</strong>.</li>
       </ol>
 
-      <pre id="appsScriptCodeBlock" class="bg-stone-900 text-green-300 p-3 rounded-xl text-[10px] overflow-auto flex-1 font-mono select-all">const SHEET_NAME = "Donations";
+      <pre id="appsScriptCodeBlock" class="bg-stone-900 text-green-300 p-3 rounded-xl text-[10px] overflow-auto flex-1 font-mono select-all">function getTargetSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ss.getSheetByName("Donations") || ss.getSheets()[0];
+}
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
-    const data = JSON.parse(e.postData.contents);
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+    const data = JSON.parse(raw);
+    const sheet = getTargetSheet();
     const ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
     const lastRow = sheet.getLastRow();
-    if (lastRow > 1) {
+    if (lastRow > 1 && data.receiptId) {
       const ids = sheet.getRange(2, 2, lastRow - 1, 1).getValues().flat();
       if (ids.includes(data.receiptId)) {
         return ContentService.createTextOutput(JSON.stringify({status: "duplicate"})).setMimeType(ContentService.MimeType.JSON);
       }
     }
-    sheet.appendRow([ts, data.receiptId, data.collector, data.donorName, "'" + data.phone, Number(data.amount), data.paymentMode]);
-    return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
+    sheet.appendRow([
+      ts,
+      data.receiptId || "",
+      data.collector || "",
+      data.donorName || "",
+      "'" + (data.phone || ""),
+      Number(data.amount) || 0,
+      data.paymentMode || ""
+    ]);
+    return ContentService.createTextOutput(JSON.stringify({status: "success", receiptId: data.receiptId})).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({status: "error", message: err.toString()})).setMimeType(ContentService.MimeType.JSON);
   } finally {
     lock.releaseLock();
   }
 }
 
 function doGet(e) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const sheet = getTargetSheet();
+  // Also allow GET fallback saving if action=add is passed
+  if (e && e.parameter && e.parameter.action === "add") {
+    const ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+    sheet.appendRow([
+      ts,
+      e.parameter.receiptId || "",
+      e.parameter.collector || "",
+      e.parameter.donorName || "",
+      "'" + (e.parameter.phone || ""),
+      Number(e.parameter.amount) || 0,
+      e.parameter.paymentMode || ""
+    ]);
+    return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
+  }
+
   const lastRow = sheet.getLastRow();
   const today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
   if (lastRow <= 1) {
@@ -2528,22 +491,19 @@ function doGet(e) {
 
   <script>
     // =========================================================================
-    // DEFAULT CONFIGURATION (You can hardcode your deployed Script URL below)
+    // DEFAULT CONFIGURATION (Paste your deployed Script URL below if desired)
     // =========================================================================
     const DEFAULTS = {
-      scriptUrl: "https://script.google.com/macros/s/AKfycbzm9wBFDkJw-7BzFeCwwMhB53IifTATqLQoTGtHL63_yFq5uEjYiY82kv44J3d-ETA/exec", // <-- Optional: Paste your Google Apps Script URL here before hosting
-      templeTe: "శ్రీ  మహాలక్ష్మి అమ్మవారి దేవస్థానం కేశవరం",
+      scriptUrl: "",
+      templeTe: "శ్రీ మహాలక్ష్మి అమ్మవారి దేవస్థానం కేశవరం",
       templeEn: "SRI MAHALAKSHMI TEMPLE",
       templeSub: "ఆలయ నిర్మాణ నిధి • Temple Construction Fund"
     };
 
-    let currentReceiptId = "";
+    let lastSavedRecord = null;
 
-    // Initialize App on Load
     window.addEventListener("DOMContentLoaded", () => {
       applySavedSettings();
-      generateNewReceiptId();
-      updateLivePreview();
       updateSyncBanner();
 
       const collector = localStorage.getItem("temple_collector_id");
@@ -2551,7 +511,6 @@ function doGet(e) {
         openCollectorModal();
       } else {
         document.getElementById("headerCollectorBadge").textContent = collector;
-        document.getElementById("rcptCollectorPreview").textContent = collector;
       }
     });
 
@@ -2559,7 +518,7 @@ function doGet(e) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.remove("hidden");
-      setTimeout(() => t.classList.add("hidden"), 3200);
+      setTimeout(() => t.classList.add("hidden"), 3500);
     }
 
     function openModal(id) {
@@ -2584,8 +543,6 @@ function doGet(e) {
       }
       localStorage.setItem("temple_collector_id", val);
       document.getElementById("headerCollectorBadge").textContent = val;
-      generateNewReceiptId();
-      updateLivePreview();
       closeModal("collectorModal");
       showToast("Collector ID saved: " + val);
     }
@@ -2631,13 +588,12 @@ function doGet(e) {
       });
     }
 
-    // Receipt Metadata & Live Preview
-    function generateNewReceiptId() {
+    function createReceiptId() {
       const col = localStorage.getItem("temple_collector_id") || "VOL";
       const now = new Date();
       const pad = (n) => String(n).padStart(2, "0");
       const stamp = `${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-      currentReceiptId = `${col}-${stamp}`;
+      return `${col}-${stamp}`;
     }
 
     function formatIndianCurrency(num) {
@@ -2647,51 +603,47 @@ function doGet(e) {
 
     function setQuickAmount(val) {
       document.getElementById("donationAmount").value = val;
-      updateLivePreview();
     }
 
-    function updateLivePreview() {
-      const name = document.getElementById("donorName").value.trim();
-      const amt = document.getElementById("donationAmount").value.trim();
-      const mode = document.getElementById("paymentMode").value;
-      const col = localStorage.getItem("temple_collector_id") || "VOL";
+    // Reliable Google Sheet Write (Uses POST with text/plain + automatic GET fallback)
+    async function postRecordToGoogleSheet(scriptUrl, record) {
+      // 1. Standard Apps Script POST (no-cors avoids preflight OPTIONS block)
+      try {
+        await fetch(scriptUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(record)
+        });
+        return true;
+      } catch (postErr) {
+        console.warn("POST failed, trying GET fallback:", postErr);
+      }
 
-      const now = new Date();
-      const dateFormatted = now.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) +
-        " " + now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-
-      document.getElementById("rcptIdPreview").textContent = currentReceiptId;
-      document.getElementById("rcptDatePreview").textContent = dateFormatted;
-      document.getElementById("rcptDonorPreview").textContent = name || "దాత పేరు / Donor Name";
-      document.getElementById("rcptAmountPreview").textContent = amt ? `₹ ${formatIndianCurrency(amt)} /-` : "₹ 0 /-";
-      document.getElementById("rcptModePreview").textContent = mode;
-      document.getElementById("rcptCollectorPreview").textContent = col;
+      // 2. Fallback via URL query params if mobile network blocks POST
+      try {
+        const params = new URLSearchParams({
+          action: "add",
+          receiptId: record.receiptId,
+          collector: record.collector,
+          donorName: record.donorName,
+          phone: record.phone,
+          amount: String(record.amount),
+          paymentMode: record.paymentMode
+        });
+        await fetch(`${scriptUrl}?${params.toString()}`, {
+          method: "GET",
+          mode: "no-cors"
+        });
+        return true;
+      } catch (getErr) {
+        console.error("Both POST and GET sync failed:", getErr);
+        return false;
+      }
     }
 
-    // Capture Receipt Card as High-Res PNG Blob
-    async function captureReceiptBlob() {
-      const target = document.getElementById("receiptCaptureArea");
-      const canvas = await html2canvas(target, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: "#FFFDE7"
-      });
-      return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    }
-
-    async function downloadPreviewOnly() {
-      const blob = await captureReceiptBlob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Receipt_${currentReceiptId}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    // Save Entry Locally + Sync to Google Sheet
     async function syncDonationRecord(record) {
-      // 1. Always save locally for instant summary & offline backup
+      // Save locally first
       const localList = JSON.parse(localStorage.getItem("temple_local_donations") || "[]");
       localList.unshift(record);
       localStorage.setItem("temple_local_donations", JSON.stringify(localList));
@@ -2701,16 +653,10 @@ function doGet(e) {
         return { synced: false, reason: "no_url" };
       }
 
-      try {
-        await fetch(scriptUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(record)
-        });
+      const ok = await postRecordToGoogleSheet(scriptUrl, record);
+      if (ok) {
         return { synced: true };
-      } catch (err) {
-        // Queue for retry if offline
+      } else {
         const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
         queue.push(record);
         localStorage.setItem("temple_offline_queue", JSON.stringify(queue));
@@ -2728,16 +674,8 @@ function doGet(e) {
       showToast("Syncing " + queue.length + " pending receipt(s)...");
       const remaining = [];
       for (const item of queue) {
-        try {
-          await fetch(scriptUrl, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(item)
-          });
-        } catch (e) {
-          remaining.push(item);
-        }
+        const ok = await postRecordToGoogleSheet(scriptUrl, item);
+        if (!ok) remaining.push(item);
       }
       localStorage.setItem("temple_offline_queue", JSON.stringify(remaining));
       updateSyncBanner();
@@ -2764,55 +702,119 @@ function doGet(e) {
       }
     }
 
-    // Form Submit: Save + Generate PNG + Share via WhatsApp
-    async function handleGenerateAndShare(e) {
+    // =========================================================================
+    // STEP 1 ACTION: SAVE DONATION TO SHEET -> REVEAL RECEIPT PREVIEW
+    // =========================================================================
+    async function handleSaveDonation(e) {
       e.preventDefault();
-      const btn = document.getElementById("submitBtn");
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-lg"></i><span>Generating Receipt...</span>`;
-
-      generateNewReceiptId();
-      updateLivePreview();
 
       const donorName = document.getElementById("donorName").value.trim();
       const amount = Number(document.getElementById("donationAmount").value.trim());
       const rawPhone = document.getElementById("donorPhone").value.replace(/[^0-9]/g, "");
       const paymentMode = document.getElementById("paymentMode").value;
       const collector = localStorage.getItem("temple_collector_id") || "VOL";
-      const todayIso = new Date().toISOString().slice(0, 10);
+
+      if (!donorName || !amount || rawPhone.length !== 10) {
+        showToast("Please fill all required fields accurately");
+        return;
+      }
+
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-base"></i><span>Saving to Google Sheet...</span>`;
+
+      const receiptId = createReceiptId();
+      const now = new Date();
+      const todayIso = now.toISOString().slice(0, 10);
+      const displayDate = now.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) +
+        " " + now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
       const record = {
         date: todayIso,
-        receiptId: currentReceiptId,
+        displayDate,
+        receiptId,
         collector,
         donorName,
+        rawPhone,
         phone: "+91" + rawPhone,
         amount,
         paymentMode
       };
 
-      // 1. Capture High-Res Bilingual PNG
-      const pngBlob = await captureReceiptBlob();
-      const pngFile = new File([pngBlob], `Temple_Receipt_${currentReceiptId}.png`, { type: "image/png" });
-
-      // 2. Sync to Google Sheet in background
+      // Save to Google Sheet & Local Storage
       const syncResult = await syncDonationRecord(record);
+      lastSavedRecord = record;
+
+      // Populate the Receipt Preview Card
+      document.getElementById("rcptIdPreview").textContent = record.receiptId;
+      document.getElementById("rcptDatePreview").textContent = record.displayDate;
+      document.getElementById("rcptDonorPreview").textContent = record.donorName;
+      document.getElementById("rcptAmountPreview").textContent = `₹ ${formatIndianCurrency(record.amount)} /-`;
+      document.getElementById("rcptModePreview").textContent = record.paymentMode;
+      document.getElementById("rcptCollectorPreview").textContent = record.collector;
+      document.getElementById("shareBtnLabel").textContent = `Share Receipt to +91 ${record.rawPhone}`;
+
       if (syncResult.synced) {
-        showToast("Saved to Google Sheet (" + currentReceiptId + ")");
+        document.getElementById("savedBannerTitle").textContent = `Saved to Google Sheet (${record.receiptId})`;
+        document.getElementById("savedBannerSub").textContent = "Preview ready below. Tap green button to share.";
       } else {
-        showToast("Receipt ready (" + currentReceiptId + ")");
+        document.getElementById("savedBannerTitle").textContent = `Saved Locally (${record.receiptId})`;
+        document.getElementById("savedBannerSub").textContent = syncResult.reason === "no_url"
+          ? "Tip: Paste your Apps Script URL in Settings (⚙) for Sheet sync."
+          : "Offline: Will sync to Google Sheet when internet returns.";
       }
 
-      // 3. Share Receipt Image & Bilingual Message
-      const templeTe = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
-      const templeEn = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
-      const caption = `🙏 నమస్కారం ${donorName} గారు,
-${templeTe} నిర్మాణ నిధికి మీరు అందించిన ₹${formatIndianCurrency(amount)} విరాళానికి హృదయపూర్వక ధన్యవాదాలు.
+      // Hide Form Card and Reveal Receipt Preview Section
+      document.getElementById("entryFormCard").classList.add("hidden");
+      document.getElementById("receiptPreviewSection").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
 
-Thank you ${donorName} for your generous donation of ₹${formatIndianCurrency(amount)} towards ${templeEn}.
-Receipt No: ${currentReceiptId}`;
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk text-base"></i><span>Save to Google Sheet & Generate Preview</span>`;
+    }
+
+    // =========================================================================
+    // STEP 2 ACTION: SHARE SAVED RECEIPT PNG ON WHATSAPP
+    // =========================================================================
+    async function captureReceiptBlob() {
+      const target = document.getElementById("receiptCaptureArea");
+      const canvas = await html2canvas(target, {
+        scale: 3,
+        useCORS: true,
+        backgroundColor: "#FFFDE7"
+      });
+      return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    }
+
+    async function downloadSavedReceiptPng() {
+      if (!lastSavedRecord) return;
+      const blob = await captureReceiptBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Receipt_${lastSavedRecord.receiptId}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function shareSavedReceipt() {
+      if (!lastSavedRecord) return;
+      const shareBtn = document.getElementById("shareWhatsAppBtn");
+      shareBtn.disabled = true;
+      shareBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-lg"></i><span>Preparing Receipt Image...</span>`;
 
       try {
+        const pngBlob = await captureReceiptBlob();
+        const pngFile = new File([pngBlob], `Temple_Receipt_${lastSavedRecord.receiptId}.png`, { type: "image/png" });
+
+        const templeTe = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
+        const templeEn = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
+        const caption = `🙏 నమస్కారం ${lastSavedRecord.donorName} గారు,
+${templeTe} నిర్మాణ నిధికి మీరు అందించిన ₹${formatIndianCurrency(lastSavedRecord.amount)} విరాళానికి హృదయపూర్వక ధన్యవాదాలు.
+
+Thank you ${lastSavedRecord.donorName} for your generous donation of ₹${formatIndianCurrency(lastSavedRecord.amount)} towards ${templeEn}.
+Receipt No: ${lastSavedRecord.receiptId}`;
+
         if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
           await navigator.share({
             files: [pngFile],
@@ -2820,25 +822,29 @@ Receipt No: ${currentReceiptId}`;
             text: caption
           });
         } else {
-          // Desktop fallback: download PNG & open WhatsApp Web directly to donor's number
-          await downloadPreviewOnly();
-          const waUrl = `https://wa.me/91${rawPhone}?text=${encodeURIComponent(caption)}`;
+          await downloadSavedReceiptPng();
+          const waUrl = `https://wa.me/91${lastSavedRecord.rawPhone}?text=${encodeURIComponent(caption)}`;
           window.open(waUrl, "_blank");
         }
-      } catch (shareErr) {
-        console.log("Share closed or fallback triggered:", shareErr);
+      } catch (err) {
+        console.log("Share dialog dismissed or error:", err);
+      } finally {
+        shareBtn.disabled = false;
+        shareBtn.innerHTML = `<i class="fa-brands fa-whatsapp text-xl"></i><span>Share Receipt to +91 ${lastSavedRecord.rawPhone}</span>`;
       }
-
-      // 4. Reset form for next donor
-      document.getElementById("donationForm").reset();
-      generateNewReceiptId();
-      updateLivePreview();
-
-      btn.disabled = false;
-      btn.innerHTML = `<i class="fa-brands fa-whatsapp text-xl"></i><span>Save & Share Bilingual Receipt</span>`;
     }
 
-    // Tab Navigation & Summary Fetching
+    function startNewEntry() {
+      document.getElementById("donationForm").reset();
+      lastSavedRecord = null;
+      document.getElementById("receiptPreviewSection").classList.add("hidden");
+      document.getElementById("entryFormCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // TAB 2: SUMMARY FETCHING
+    // =========================================================================
     function switchTab(tab) {
       const entryEl = document.getElementById("tabEntry");
       const summaryEl = document.getElementById("tabSummary");
@@ -2882,7 +888,6 @@ Receipt No: ${currentReceiptId}`;
         }
       }
 
-      // Fallback to local records if Google Sheet URL isn't configured or offline
       if (!summaryPayload) {
         const todayIso = new Date().toISOString().slice(0, 10);
         const localAll = JSON.parse(localStorage.getItem("temple_local_donations") || "[]");
@@ -2965,5 +970,3 @@ Receipt No: ${currentReceiptId}`;
   </script>
 </body>
 </html>
-index.html
-Displaying index.html.
