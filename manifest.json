@@ -1,0 +1,16 @@
+{
+  "name": "Temple Seva Receipt",
+  "short_name": "Seva Receipt",
+  "start_url": "/Temple-Donations/",
+  "display": "standalone",
+  "background_color": "#FFF8E1",
+  "theme_color": "#B71C1C",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
