@@ -67,28 +67,28 @@
         <span id="headerCollectorBadge">SET ID</span>
       </button>
 
-      <!-- Apps Script Code Viewer Button -->
-      <button onclick="openScriptModal()" title="Google Apps Script Setup" class="w-9 h-9 rounded-lg bg-red-900/60 hover:bg-red-950 flex items-center justify-center text-amber-100 transition">
-        <i class="fa-solid fa-table"></i>
+      <!-- Admin Unlock / Lock Button -->
+      <button onclick="handleAdminHeaderClick()" id="adminLockBtn" title="Admin Dashboard" class="w-9 h-9 rounded-lg bg-red-900/60 hover:bg-red-950 flex items-center justify-center text-amber-100 transition">
+        <i class="fa-solid fa-lock" id="adminLockIcon"></i>
       </button>
 
-      <!-- Settings Button -->
-      <button onclick="openSettingsModal()" title="Temple & Sheet Settings" class="w-9 h-9 rounded-lg bg-red-900/60 hover:bg-red-950 flex items-center justify-center text-amber-100 transition">
+      <!-- Settings & Diagnostics Button -->
+      <button onclick="openSettingsModal()" title="Settings & Connection Test" class="w-9 h-9 rounded-lg bg-red-900/60 hover:bg-red-950 flex items-center justify-center text-amber-100 transition">
         <i class="fa-solid fa-gear"></i>
       </button>
     </div>
   </header>
 
-  <!-- SYNC STATUS BANNER -->
+  <!-- LIVE CONNECTION STATUS BAR -->
   <div id="syncBanner" class="bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-xs text-amber-900 flex items-center justify-between">
-    <span id="syncStatusText"><i class="fa-solid fa-circle-info mr-1 text-amber-700"></i> Local mode active. Add Sheet URL in <i class="fa-solid fa-gear"></i> to sync.</span>
+    <span id="syncStatusText"><i class="fa-solid fa-circle-info mr-1 text-amber-700"></i> Checking Sheet connection...</span>
     <button id="retryQueueBtn" onclick="flushOfflineQueue()" class="hidden bg-amber-700 text-white px-2 py-0.5 rounded text-[11px] font-semibold">
       Sync Pending (<span id="pendingCount">0</span>)
     </button>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- TAB 1: STEP 1 (ENTER DETAILS & SAVE) -> STEP 2 (PREVIEW & SHARE)      -->
+  <!-- VIEW 1 (ALL VOLUNTEERS): ENTER DETAILS -> SAVE -> PREVIEW & SHARE     -->
   <!-- ===================================================================== -->
   <main id="tabEntry" class="p-4 space-y-4 flex-1">
 
@@ -172,7 +172,7 @@
         <button type="submit" id="saveBtn"
           class="w-full py-3.5 px-4 bg-[#B71C1C] hover:bg-red-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm transition">
           <i class="fa-solid fa-floppy-disk text-base"></i>
-          <span>Save to Google Sheet & Generate Preview</span>
+          <span>Save & Generate Receipt Preview</span>
         </button>
       </form>
     </div>
@@ -180,17 +180,17 @@
     <!-- STEP 2: SAVED RECEIPT PREVIEW & WHATSAPP SHARE (Shown AFTER Save) -->
     <div id="receiptPreviewSection" class="hidden space-y-3.5">
       <!-- Confirmation Banner -->
-      <div class="bg-green-50 border border-green-300 rounded-xl p-3 flex items-center justify-between">
+      <div id="savedStatusCard" class="bg-green-50 border border-green-300 rounded-xl p-3 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center shrink-0">
+          <div id="savedStatusIcon" class="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center shrink-0">
             <i class="fa-solid fa-check"></i>
           </div>
           <div>
-            <p class="text-xs font-extrabold text-green-900" id="savedBannerTitle">Saved Successfully!</p>
+            <p class="text-xs font-extrabold text-green-900" id="savedBannerTitle">Saved to Google Sheet!</p>
             <p class="text-[11px] text-green-700" id="savedBannerSub">Verify receipt below & share on WhatsApp</p>
           </div>
         </div>
-        <button type="button" onclick="startNewEntry()" class="text-xs font-bold text-[#B71C1C] bg-white border border-red-200 px-2.5 py-1.5 rounded-lg shadow-sm">
+        <button type="button" onclick="startNewEntry()" class="text-xs font-bold text-[#B71C1C] bg-white border border-red-200 px-2.5 py-1.5 rounded-lg shadow-sm shrink-0">
           + New Entry
         </button>
       </div>
@@ -220,7 +220,7 @@
 
         <div class="flex justify-between items-center text-[11px] font-semibold text-stone-700 bg-amber-100/70 px-2.5 py-1.5 rounded-lg border border-amber-200 mb-3">
           <span>No: <strong id="rcptIdPreview" class="text-stone-900">GOPI-0000</strong></span>
-          <span id="rcptDatePreview">13/12/2026</span>
+          <span id="rcptDatePreview">14/12/2026</span>
         </div>
 
         <div class="mb-3">
@@ -275,52 +275,52 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- TAB 2: TODAY'S SUMMARY & VOLUNTEER BREAKDOWN                          -->
+  <!-- VIEW 2 (ADMIN ONLY): DAILY COLLECTION BY VOLUNTEER                    -->
   <!-- ===================================================================== -->
-  <section id="tabSummary" class="hidden p-4 space-y-4 flex-1">
+  <section id="tabAdmin" class="hidden p-4 space-y-4 flex-1">
     <div class="bg-gradient-to-br from-[#B71C1C] to-[#E65100] text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
       <div class="flex justify-between items-start">
         <div>
-          <p class="text-xs text-amber-200 font-semibold uppercase tracking-wider" id="summaryDateLabel">Today's Total</p>
-          <h2 class="text-3xl font-black mt-1" id="summaryGrandTotal">₹ 0</h2>
-          <p class="text-xs text-amber-100 mt-1.5" id="summaryCountLabel">0 receipts across 0 volunteer(s)</p>
+          <span class="bg-black/25 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Admin View Only</span>
+          <p class="text-xs text-amber-100 font-semibold mt-1.5" id="summaryDateLabel">Today's Total Collection</p>
+          <h2 class="text-3xl font-black mt-0.5" id="summaryGrandTotal">₹ 0</h2>
+          <p class="text-xs text-amber-100 mt-1" id="summaryCountLabel">0 receipts across 0 volunteer(s)</p>
         </div>
-        <button onclick="loadSummaryData()" id="refreshSummaryBtn" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-rotate"></i> Refresh
-        </button>
+        <div class="flex flex-col gap-1.5">
+          <button onclick="loadAdminSummaryData()" id="refreshSummaryBtn" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate"></i> Refresh
+          </button>
+          <button onclick="lockAdminMode()" class="bg-black/25 hover:bg-black/40 text-amber-200 px-3 py-1 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1">
+            <i class="fa-solid fa-lock"></i> Lock
+          </button>
+        </div>
       </div>
     </div>
 
+    <!-- Per-Volunteer Daily Collection Cards -->
     <div>
       <h3 class="text-xs font-extrabold text-stone-700 uppercase tracking-wider mb-2 telugu-font">
-        Collection by Volunteer (వాలంటీర్ల వారీగా వివరాలు)
+        Daily Collection by Volunteer (వాలంటీర్ల వారీగా నేటి వసూళ్లు)
       </h3>
-      <div id="volunteerBreakdownList" class="space-y-2">
+      <div id="volunteerBreakdownList" class="space-y-2.5">
         <div class="bg-white p-4 rounded-xl border border-stone-200 text-center text-xs text-stone-500">
-          No entries recorded today yet.
+          Tap Refresh to load volunteer collections from Google Sheet.
         </div>
       </div>
-    </div>
-
-    <div>
-      <h3 class="text-xs font-extrabold text-stone-700 uppercase tracking-wider mb-2 telugu-font">
-        Today's Receipts Log (నేటి రసీదుల జాబితా)
-      </h3>
-      <div id="todayEntriesList" class="space-y-2"></div>
     </div>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- BOTTOM NAVIGATION BAR                                                 -->
+  <!-- BOTTOM NAVIGATION BAR (Visible ONLY when Admin is unlocked)           -->
   <!-- ===================================================================== -->
-  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-stone-200 flex z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+  <nav id="adminBottomNav" class="hidden fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-stone-200 flex z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
     <button onclick="switchTab('entry')" id="navEntryBtn" class="flex-1 py-2.5 flex flex-col items-center justify-center text-[#B71C1C] font-bold border-t-2 border-[#B71C1C]">
       <i class="fa-solid fa-receipt text-base mb-0.5"></i>
       <span class="text-[11px]">New Receipt</span>
     </button>
-    <button onclick="switchTab('summary')" id="navSummaryBtn" class="flex-1 py-2.5 flex flex-col items-center justify-center text-stone-500 font-semibold border-t-2 border-transparent">
-      <i class="fa-solid fa-chart-pie text-base mb-0.5"></i>
-      <span class="text-[11px]">Today's Summary</span>
+    <button onclick="switchTab('admin')" id="navAdminBtn" class="flex-1 py-2.5 flex flex-col items-center justify-center text-stone-500 font-semibold border-t-2 border-transparent">
+      <i class="fa-solid fa-users-viewfinder text-base mb-0.5"></i>
+      <span class="text-[11px]">Volunteer Totals (Admin)</span>
     </button>
   </nav>
 
@@ -334,7 +334,7 @@
         <h3 class="font-bold text-base">Volunteer / Collector ID</h3>
       </div>
       <p class="text-xs text-stone-600 leading-relaxed">
-        Enter your short name or volunteer code (e.g., <strong>GOPI</strong> or <strong>VOL1</strong>). Every receipt you issue will be tagged with your ID in the shared Google Sheet.
+        Enter your short name or volunteer code (e.g., <strong>GOPI</strong> or <strong>VOL1</strong>). Every receipt you issue will be tagged with your name in the master Google Sheet.
       </p>
       <input type="text" id="collectorInput" placeholder="e.g., GOPI"
         class="w-full px-3 py-2.5 border border-stone-300 rounded-xl text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#B71C1C]" />
@@ -345,20 +345,59 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 2: TEMPLE & GOOGLE SHEET SETTINGS                               -->
+  <!-- MODAL 2: ADMIN PIN UNLOCK MODAL                                       -->
+  <!-- ===================================================================== -->
+  <div id="adminPinModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2 text-[#B71C1C]">
+          <i class="fa-solid fa-shield-halved text-lg"></i>
+          <h3 class="font-bold text-base">Admin Access</h3>
+        </div>
+        <button onclick="closeModal('adminPinModal')" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p class="text-xs text-stone-600">
+        Enter Admin PIN to view daily collections by volunteer. (Default PIN: <strong>1080</strong> — changeable in Settings).
+      </p>
+      <input type="password" id="adminPinInput" inputmode="numeric" maxlength="8" placeholder="Enter Admin PIN"
+        onkeydown="if(event.key==='Enter') verifyAdminPin()"
+        class="w-full px-3 py-2.5 border border-stone-300 rounded-xl text-center text-lg font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-[#B71C1C]" />
+      <button onclick="verifyAdminPin()" class="w-full py-2.5 bg-[#B71C1C] text-white font-bold rounded-xl text-sm">
+        Unlock Admin View
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: SETTINGS & REAL CONNECTION DIAGNOSTIC TEST                   -->
   <!-- ===================================================================== -->
   <div id="settingsModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-base text-stone-800"><i class="fa-solid fa-gear mr-1.5 text-[#B71C1C]"></i>App Settings</h3>
+        <h3 class="font-bold text-base text-stone-800"><i class="fa-solid fa-gear mr-1.5 text-[#B71C1C]"></i>App Settings & Debug</h3>
         <button onclick="closeModal('settingsModal')" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <div>
         <label class="block text-xs font-bold text-stone-700 mb-1">Google Apps Script Web App URL</label>
-        <input type="https://script.google.com/macros/s/AKfycbzm9wBFDkJw-7BzFeCwwMhB53IifTATqLQoTGtHL63_yFq5uEjYiY82kv44J3d-ETA/exec" id="settingScriptUrl" placeholder="https://script.google.com/macros/s/.../exec"
+        <input type="url" id="settingScriptUrl" placeholder="https://script.google.com/macros/s/.../exec"
           class="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#B71C1C]" />
-        <p class="text-[11px] text-stone-500 mt-1">Must end with <code>/exec</code>. All volunteers using this URL save to one shared Google Sheet.</p>
+        <div class="flex items-center justify-between mt-1.5">
+          <button type="button" onclick="openScriptModal()" class="text-[11px] font-bold text-[#B71C1C] underline">
+            View Apps Script Code
+          </button>
+          <button type="button" onclick="testSheetConnection()" id="testConnBtn" class="bg-stone-800 hover:bg-black text-white px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1">
+            <i class="fa-solid fa-stethoscope"></i> Test Connection
+          </button>
+        </div>
+        <!-- Diagnostic Result Box -->
+        <div id="diagnosticBox" class="hidden mt-2 p-2.5 rounded-xl text-[11px] leading-relaxed border"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-stone-700 mb-1">Admin PIN (for Volunteer Totals)</label>
+        <input type="text" id="settingAdminPin" maxlength="8" placeholder="1080"
+          class="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs font-bold" />
       </div>
 
       <div>
@@ -386,19 +425,19 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 3: GOOGLE APPS SCRIPT BACKEND CODE                              -->
+  <!-- MODAL 4: GOOGLE APPS SCRIPT BACKEND CODE                              -->
   <!-- ===================================================================== -->
   <div id="scriptModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-sm text-stone-800"><i class="fa-solid fa-table mr-1.5 text-green-700"></i>Google Sheet Backend Setup</h3>
+        <h3 class="font-bold text-sm text-stone-800"><i class="fa-solid fa-table mr-1.5 text-green-700"></i>Google Apps Script Code</h3>
         <button onclick="closeModal('scriptModal')" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <ol class="text-xs text-stone-600 list-decimal pl-4 space-y-1">
-        <li>Create a Google Sheet with tab name <strong>Donations</strong> (or any first sheet) and headers: <code>Timestamp | Receipt ID | Collector | Donor Name | Phone | Amount | Mode</code></li>
-        <li>Open <strong>Extensions → Apps Script</strong>, paste the code below, and click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
-        <li>Copy the <code>/exec</code> Web App URL and paste it inside this app's <strong>Settings (<i class="fa-solid fa-gear"></i>)</strong>.</li>
+        <li>In your Google Sheet, open <strong>Extensions → Apps Script</strong> and paste this exact code.</li>
+        <li>Click <strong>Deploy → New deployment → Web app</strong> (Execute as: <strong>Me</strong>, Who has access: <strong>Anyone</strong>).</li>
+        <li>Copy the <code>/exec</code> URL, paste it in <strong>Settings (<i class="fa-solid fa-gear"></i>)</strong>, and tap <strong>Test Connection</strong>.</li>
       </ol>
 
       <pre id="appsScriptCodeBlock" class="bg-stone-900 text-green-300 p-3 rounded-xl text-[10px] overflow-auto flex-1 font-mono select-all">function getTargetSheet() {
@@ -406,21 +445,88 @@
   return ss.getSheetByName("Donations") || ss.getSheets()[0];
 }
 
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 function doPost(e) {
+  return handleWrite(e && e.postData ? JSON.parse(e.postData.contents) : {});
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) ? e.parameter : {};
+
+  // 1. Ping test from app's "Test Connection" button
+  if (p.action === "ping") {
+    const sheet = getTargetSheet();
+    return jsonOut({
+      status: "ok",
+      sheetName: sheet.getName(),
+      rowCount: sheet.getLastRow()
+    });
+  }
+
+  // 2. Save new donation row (Verified GET write)
+  if (p.action === "add") {
+    return handleWrite(p);
+  }
+
+  // 3. Admin Summary: Daily collection per volunteer
+  const sheet = getTargetSheet();
+  const lastRow = sheet.getLastRow();
+  const today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+
+  if (lastRow <= 1) {
+    return jsonOut({ status: "success", date: today, grandTotal: 0, totalCount: 0, byCollector: [] });
+  }
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  let grandTotal = 0, totalCount = 0, byCol = {};
+
+  rows.forEach(r => {
+    const dStr = r[0] instanceof Date
+      ? Utilities.formatDate(r[0], "Asia/Kolkata", "yyyy-MM-dd")
+      : String(r[0]).substring(0, 10);
+
+    if (dStr === today) {
+      const amt = Number(r[5]) || 0;
+      const col = String(r[2] || "Unknown").trim();
+      grandTotal += amt;
+      totalCount++;
+      if (!byCol[col]) byCol[col] = { collector: col, total: 0, count: 0 };
+      byCol[col].total += amt;
+      byCol[col].count++;
+    }
+  });
+
+  return jsonOut({
+    status: "success",
+    date: today,
+    grandTotal: grandTotal,
+    totalCount: totalCount,
+    byCollector: Object.values(byCol).sort((a, b) => b.total - a.total)
+  });
+}
+
+function handleWrite(data) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
-    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
-    const data = JSON.parse(raw);
     const sheet = getTargetSheet();
     const ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
     const lastRow = sheet.getLastRow();
-    if (lastRow > 1 && data.receiptId) {
+
+    // Create header row automatically if sheet is completely empty
+    if (lastRow === 0) {
+      sheet.appendRow(["Timestamp", "Receipt ID", "Collector", "Donor Name", "Phone", "Amount", "Mode"]);
+    } else if (lastRow > 1 && data.receiptId) {
       const ids = sheet.getRange(2, 2, lastRow - 1, 1).getValues().flat();
       if (ids.includes(data.receiptId)) {
-        return ContentService.createTextOutput(JSON.stringify({status: "duplicate"})).setMimeType(ContentService.MimeType.JSON);
+        return jsonOut({ status: "duplicate", receiptId: data.receiptId });
       }
     }
+
     sheet.appendRow([
       ts,
       data.receiptId || "",
@@ -430,54 +536,13 @@ function doPost(e) {
       Number(data.amount) || 0,
       data.paymentMode || ""
     ]);
-    return ContentService.createTextOutput(JSON.stringify({status: "success", receiptId: data.receiptId})).setMimeType(ContentService.MimeType.JSON);
+
+    return jsonOut({ status: "success", receiptId: data.receiptId, newLastRow: sheet.getLastRow() });
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({status: "error", message: err.toString()})).setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ status: "error", message: err.toString() });
   } finally {
     lock.releaseLock();
   }
-}
-
-function doGet(e) {
-  const sheet = getTargetSheet();
-  // Also allow GET fallback saving if action=add is passed
-  if (e && e.parameter && e.parameter.action === "add") {
-    const ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
-    sheet.appendRow([
-      ts,
-      e.parameter.receiptId || "",
-      e.parameter.collector || "",
-      e.parameter.donorName || "",
-      "'" + (e.parameter.phone || ""),
-      Number(e.parameter.amount) || 0,
-      e.parameter.paymentMode || ""
-    ]);
-    return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  const lastRow = sheet.getLastRow();
-  const today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
-  if (lastRow <= 1) {
-    return ContentService.createTextOutput(JSON.stringify({status: "success", date: today, grandTotal: 0, totalCount: 0, byCollector: [], entries: []})).setMimeType(ContentService.MimeType.JSON);
-  }
-  const rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
-  let grandTotal = 0, totalCount = 0, byCol = {}, entries = [];
-  rows.forEach(r => {
-    const dStr = r[0] instanceof Date ? Utilities.formatDate(r[0], "Asia/Kolkata", "yyyy-MM-dd") : String(r[0]).substring(0, 10);
-    if (dStr === today) {
-      const amt = Number(r[5]) || 0;
-      const col = String(r[2] || "Unknown").trim();
-      grandTotal += amt; totalCount++;
-      if (!byCol[col]) byCol[col] = {collector: col, total: 0, count: 0};
-      byCol[col].total += amt; byCol[col].count++;
-      entries.push({receiptId: String(r[1]), collector: col, donorName: String(r[3]), amount: amt, paymentMode: String(r[6])});
-    }
-  });
-  return ContentService.createTextOutput(JSON.stringify({
-    status: "success", date: today, grandTotal, totalCount,
-    byCollector: Object.values(byCol).sort((a,b) => b.total - a.total),
-    entries: entries.reverse()
-  })).setMimeType(ContentService.MimeType.JSON);
 }</pre>
 
       <button onclick="copyAppsScript()" class="w-full py-2.5 bg-[#B71C1C] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5">
@@ -491,20 +556,22 @@ function doGet(e) {
 
   <script>
     // =========================================================================
-    // DEFAULT CONFIGURATION (Paste your deployed Script URL below if desired)
+    // DEFAULT CONFIGURATION (Hardcode your deployed /exec URL & PIN here)
     // =========================================================================
     const DEFAULTS = {
-      scriptUrl: "https://script.google.com/macros/s/AKfycbzm9wBFDkJw-7BzFeCwwMhB53IifTATqLQoTGtHL63_yFq5uEjYiY82kv44J3d-ETA/exec",
+      scriptUrl: "https://script.google.com/macros/s/AKfycbzm9wBFDkJw-7BzFeCwwMhB53IifTATqLQoTGtHL63_yFq5uEjYiY82kv44J3d-ETA/exec", // <-- Optional: Paste your https://script.google.com/macros/s/.../exec URL here
+      adminPin: "0433",
       templeTe: "శ్రీ మహాలక్ష్మి అమ్మవారి దేవస్థానం కేశవరం",
       templeEn: "SRI MAHALAKSHMI TEMPLE",
       templeSub: "ఆలయ నిర్మాణ నిధి • Temple Construction Fund"
     };
 
     let lastSavedRecord = null;
+    let isAdminUnlocked = false;
 
     window.addEventListener("DOMContentLoaded", () => {
       applySavedSettings();
-      updateSyncBanner();
+      verifyLiveBannerOnLoad();
 
       const collector = localStorage.getItem("temple_collector_id");
       if (!collector) {
@@ -529,7 +596,46 @@ function doGet(e) {
       document.getElementById(id).classList.add("hidden");
     }
 
-    // Collector Identity Management
+    // =========================================================================
+    // ADMIN ROLE LOCK / UNLOCK (Controls access to Volunteer Totals tab)
+    // =========================================================================
+    function handleAdminHeaderClick() {
+      if (isAdminUnlocked) {
+        switchTab("admin");
+      } else {
+        document.getElementById("adminPinInput").value = "";
+        openModal("adminPinModal");
+        setTimeout(() => document.getElementById("adminPinInput").focus(), 100);
+      }
+    }
+
+    function verifyAdminPin() {
+      const entered = document.getElementById("adminPinInput").value.trim();
+      const correctPin = localStorage.getItem("temple_admin_pin") || DEFAULTS.adminPin;
+
+      if (entered === correctPin) {
+        isAdminUnlocked = true;
+        closeModal("adminPinModal");
+        document.getElementById("adminLockIcon").className = "fa-solid fa-lock-open text-amber-300";
+        document.getElementById("adminBottomNav").classList.remove("hidden");
+        switchTab("admin");
+        showToast("Admin View Unlocked");
+      } else {
+        showToast("Incorrect Admin PIN");
+      }
+    }
+
+    function lockAdminMode() {
+      isAdminUnlocked = false;
+      document.getElementById("adminLockIcon").className = "fa-solid fa-lock";
+      document.getElementById("adminBottomNav").classList.add("hidden");
+      switchTab("entry");
+      showToast("Admin View Locked");
+    }
+
+    // =========================================================================
+    // COLLECTOR IDENTITY MANAGEMENT
+    // =========================================================================
     function openCollectorModal() {
       document.getElementById("collectorInput").value = localStorage.getItem("temple_collector_id") || "";
       openModal("collectorModal");
@@ -547,24 +653,29 @@ function doGet(e) {
       showToast("Collector ID saved: " + val);
     }
 
-    // Temple & Script Settings Management
+    // =========================================================================
+    // SETTINGS & REAL DIAGNOSTIC CONNECTION TEST
+    // =========================================================================
     function openSettingsModal() {
       document.getElementById("settingScriptUrl").value = localStorage.getItem("temple_script_url") || DEFAULTS.scriptUrl;
+      document.getElementById("settingAdminPin").value = localStorage.getItem("temple_admin_pin") || DEFAULTS.adminPin;
       document.getElementById("settingTempleTe").value = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
       document.getElementById("settingTempleEn").value = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
       document.getElementById("settingTempleSub").value = localStorage.getItem("temple_sub") || DEFAULTS.templeSub;
+      document.getElementById("diagnosticBox").classList.add("hidden");
       openModal("settingsModal");
     }
 
     function saveSettings() {
       localStorage.setItem("temple_script_url", document.getElementById("settingScriptUrl").value.trim());
+      localStorage.setItem("temple_admin_pin", document.getElementById("settingAdminPin").value.trim() || DEFAULTS.adminPin);
       localStorage.setItem("temple_name_te", document.getElementById("settingTempleTe").value.trim() || DEFAULTS.templeTe);
       localStorage.setItem("temple_name_en", document.getElementById("settingTempleEn").value.trim() || DEFAULTS.templeEn);
       localStorage.setItem("temple_sub", document.getElementById("settingTempleSub").value.trim() || DEFAULTS.templeSub);
       applySavedSettings();
-      updateSyncBanner();
+      verifyLiveBannerOnLoad();
       closeModal("settingsModal");
-      showToast("Settings updated!");
+      showToast("Settings saved!");
     }
 
     function applySavedSettings() {
@@ -588,6 +699,89 @@ function doGet(e) {
       });
     }
 
+    // Real CORS-verified GET ping to diagnose exact Google Sheet errors
+    async function testSheetConnection() {
+      const rawUrl = document.getElementById("settingScriptUrl").value.trim();
+      const box = document.getElementById("diagnosticBox");
+      const btn = document.getElementById("testConnBtn");
+
+      box.classList.remove("hidden", "bg-green-50", "border-green-300", "text-green-900", "bg-red-50", "border-red-300", "text-red-900");
+
+      if (!rawUrl) {
+        box.classList.add("bg-red-50", "border-red-300", "text-red-900");
+        box.innerHTML = `<strong>Missing URL:</strong> Paste your Google Apps Script Web App URL above first.`;
+        return;
+      }
+
+      if (!rawUrl.endsWith("/exec")) {
+        box.classList.add("bg-red-50", "border-red-300", "text-red-900");
+        box.innerHTML = `<strong>Wrong URL Format:</strong> Your URL must end with <code>/exec</code> (not <code>/edit</code> or <code>/dev</code>).`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Testing...`;
+
+      try {
+        const res = await fetch(`${rawUrl}?action=ping`);
+        const text = await res.text();
+
+        try {
+          const json = JSON.parse(text);
+          if (json.status === "ok") {
+            box.classList.add("bg-green-50", "border-green-300", "text-green-900");
+            box.innerHTML = `<strong><i class="fa-solid fa-circle-check"></i> Connected!</strong><br/>Target Sheet Tab: <code>${escapeHtml(json.sheetName)}</code><br/>Current Rows in Sheet: <strong>${json.rowCount}</strong>`;
+          } else {
+            box.classList.add("bg-red-50", "border-red-300", "text-red-900");
+            box.innerHTML = `<strong>Script Returned Error:</strong> ${escapeHtml(json.message || text)}`;
+          }
+        } catch (parseErr) {
+          box.classList.add("bg-red-50", "border-red-300", "text-red-900");
+          box.innerHTML = `<strong>Permission Error (HTML Returned):</strong> Google returned a login page instead of JSON. Re-deploy Apps Script with <em>Who has access = <strong>Anyone</strong></em> and select <em>Version = <strong>New version</strong></em>.`;
+        }
+      } catch (netErr) {
+        box.classList.add("bg-red-50", "border-red-300", "text-red-900");
+        box.innerHTML = `<strong>Blocked / Network Error:</strong> Browser could not reach Apps Script. Ensure <em>Who has access</em> is set to <strong>Anyone</strong> in Apps Script deployment.`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-stethoscope"></i> Test Connection`;
+      }
+    }
+
+    async function verifyLiveBannerOnLoad() {
+      const scriptUrl = getScriptUrl();
+      const statusEl = document.getElementById("syncStatusText");
+      const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
+      const retryBtn = document.getElementById("retryQueueBtn");
+
+      if (queue.length > 0) {
+        retryBtn.classList.remove("hidden");
+        document.getElementById("pendingCount").textContent = queue.length;
+      } else {
+        retryBtn.classList.add("hidden");
+      }
+
+      if (!scriptUrl) {
+        statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1 text-red-700"></i> Sheet URL not set. Tap <i class="fa-solid fa-gear"></i> to connect.`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${scriptUrl}?action=ping`);
+        const json = await res.json();
+        if (json.status === "ok") {
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1 text-green-700"></i> Live Sheet Connected (Tab: <strong>${escapeHtml(json.sheetName)}</strong>)`;
+        } else {
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1 text-red-700"></i> Sheet Error — tap <i class="fa-solid fa-gear"></i> → Test Connection`;
+        }
+      } catch (e) {
+        statusEl.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1 text-red-700"></i> Sheet Not Reachable — tap <i class="fa-solid fa-gear"></i> → Test Connection`;
+      }
+    }
+
+    // =========================================================================
+    // VERIFIED GOOGLE SHEET WRITE (Reads actual JSON response from Google!)
+    // =========================================================================
     function createReceiptId() {
       const col = localStorage.getItem("temple_collector_id") || "VOL";
       const now = new Date();
@@ -605,63 +799,46 @@ function doGet(e) {
       document.getElementById("donationAmount").value = val;
     }
 
-    // Reliable Google Sheet Write (Uses POST with text/plain + automatic GET fallback)
-    async function postRecordToGoogleSheet(scriptUrl, record) {
-      // 1. Standard Apps Script POST (no-cors avoids preflight OPTIONS block)
-      try {
-        await fetch(scriptUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(record)
-        });
-        return true;
-      } catch (postErr) {
-        console.warn("POST failed, trying GET fallback:", postErr);
-      }
+    async function writeVerifiedToSheet(scriptUrl, record) {
+      const params = new URLSearchParams({
+        action: "add",
+        receiptId: record.receiptId,
+        collector: record.collector,
+        donorName: record.donorName,
+        phone: record.phone,
+        amount: String(record.amount),
+        paymentMode: record.paymentMode
+      });
 
-      // 2. Fallback via URL query params if mobile network blocks POST
-      try {
-        const params = new URLSearchParams({
-          action: "add",
-          receiptId: record.receiptId,
-          collector: record.collector,
-          donorName: record.donorName,
-          phone: record.phone,
-          amount: String(record.amount),
-          paymentMode: record.paymentMode
-        });
-        await fetch(`${scriptUrl}?${params.toString()}`, {
-          method: "GET",
-          mode: "no-cors"
-        });
-        return true;
-      } catch (getErr) {
-        console.error("Both POST and GET sync failed:", getErr);
-        return false;
+      const response = await fetch(`${scriptUrl}?${params.toString()}`);
+      const text = await response.text();
+      const json = JSON.parse(text); // Throws if Google returned HTML login screen
+
+      if (json.status === "success" || json.status === "duplicate") {
+        return json;
       }
+      throw new Error(json.message || "Sheet rejected write");
     }
 
     async function syncDonationRecord(record) {
-      // Save locally first
       const localList = JSON.parse(localStorage.getItem("temple_local_donations") || "[]");
       localList.unshift(record);
       localStorage.setItem("temple_local_donations", JSON.stringify(localList));
 
       const scriptUrl = getScriptUrl();
       if (!scriptUrl) {
-        return { synced: false, reason: "no_url" };
+        return { synced: false, errorMsg: "No Google Apps Script URL configured in Settings." };
       }
 
-      const ok = await postRecordToGoogleSheet(scriptUrl, record);
-      if (ok) {
-        return { synced: true };
-      } else {
+      try {
+        const result = await writeVerifiedToSheet(scriptUrl, record);
+        return { synced: true, newLastRow: result.newLastRow };
+      } catch (err) {
         const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
         queue.push(record);
         localStorage.setItem("temple_offline_queue", JSON.stringify(queue));
-        updateSyncBanner();
-        return { synced: false, reason: "offline" };
+        verifyLiveBannerOnLoad();
+        return { synced: false, errorMsg: err.message || "Could not reach Google Sheet." };
       }
     }
 
@@ -674,36 +851,19 @@ function doGet(e) {
       showToast("Syncing " + queue.length + " pending receipt(s)...");
       const remaining = [];
       for (const item of queue) {
-        const ok = await postRecordToGoogleSheet(scriptUrl, item);
-        if (!ok) remaining.push(item);
+        try {
+          await writeVerifiedToSheet(scriptUrl, item);
+        } catch (e) {
+          remaining.push(item);
+        }
       }
       localStorage.setItem("temple_offline_queue", JSON.stringify(remaining));
-      updateSyncBanner();
-      showToast(remaining.length === 0 ? "All pending receipts synced!" : "Some items still pending.");
-    }
-
-    function updateSyncBanner() {
-      const scriptUrl = getScriptUrl();
-      const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
-      const statusEl = document.getElementById("syncStatusText");
-      const retryBtn = document.getElementById("retryQueueBtn");
-
-      if (scriptUrl) {
-        statusEl.innerHTML = `<i class="fa-solid fa-cloud-arrow-up mr-1 text-green-700"></i> Connected to Shared Google Sheet`;
-      } else {
-        statusEl.innerHTML = `<i class="fa-solid fa-circle-info mr-1 text-amber-700"></i> Local mode. Add Sheet URL in <i class="fa-solid fa-gear"></i> to sync.`;
-      }
-
-      if (queue.length > 0) {
-        retryBtn.classList.remove("hidden");
-        document.getElementById("pendingCount").textContent = queue.length;
-      } else {
-        retryBtn.classList.add("hidden");
-      }
+      verifyLiveBannerOnLoad();
+      showToast(remaining.length === 0 ? "All pending receipts synced to Sheet!" : "Sync failed — check Test Connection in Settings.");
     }
 
     // =========================================================================
-    // STEP 1 ACTION: SAVE DONATION TO SHEET -> REVEAL RECEIPT PREVIEW
+    // STEP 1: SAVE DONATION -> VERIFY SHEET ROW -> SHOW RECEIPT PREVIEW
     // =========================================================================
     async function handleSaveDonation(e) {
       e.preventDefault();
@@ -715,7 +875,7 @@ function doGet(e) {
       const collector = localStorage.getItem("temple_collector_id") || "VOL";
 
       if (!donorName || !amount || rawPhone.length !== 10) {
-        showToast("Please fill all required fields accurately");
+        showToast("Please enter Name, Amount, and 10-digit Phone");
         return;
       }
 
@@ -741,11 +901,10 @@ function doGet(e) {
         paymentMode
       };
 
-      // Save to Google Sheet & Local Storage
       const syncResult = await syncDonationRecord(record);
       lastSavedRecord = record;
 
-      // Populate the Receipt Preview Card
+      // Populate Receipt Card
       document.getElementById("rcptIdPreview").textContent = record.receiptId;
       document.getElementById("rcptDatePreview").textContent = record.displayDate;
       document.getElementById("rcptDonorPreview").textContent = record.donorName;
@@ -754,27 +913,44 @@ function doGet(e) {
       document.getElementById("rcptCollectorPreview").textContent = record.collector;
       document.getElementById("shareBtnLabel").textContent = `Share Receipt to +91 ${record.rawPhone}`;
 
+      const card = document.getElementById("savedStatusCard");
+      const icon = document.getElementById("savedStatusIcon");
+      const title = document.getElementById("savedBannerTitle");
+      const sub = document.getElementById("savedBannerSub");
+
+      card.classList.remove("bg-green-50", "border-green-300", "bg-red-50", "border-red-300");
+      icon.classList.remove("bg-green-600", "bg-red-600");
+      title.classList.remove("text-green-900", "text-red-900");
+      sub.classList.remove("text-green-700", "text-red-700");
+
       if (syncResult.synced) {
-        document.getElementById("savedBannerTitle").textContent = `Saved to Google Sheet (${record.receiptId})`;
-        document.getElementById("savedBannerSub").textContent = "Preview ready below. Tap green button to share.";
+        card.classList.add("bg-green-50", "border-green-300");
+        icon.classList.add("bg-green-600");
+        icon.innerHTML = `<i class="fa-solid fa-check"></i>`;
+        title.classList.add("text-green-900");
+        sub.classList.add("text-green-700");
+        title.textContent = `Verified in Google Sheet (Row #${syncResult.newLastRow || "Added"})`;
+        sub.textContent = `Receipt ${record.receiptId} saved. Tap green button to share.`;
       } else {
-        document.getElementById("savedBannerTitle").textContent = `Saved Locally (${record.receiptId})`;
-        document.getElementById("savedBannerSub").textContent = syncResult.reason === "no_url"
-          ? "Tip: Paste your Apps Script URL in Settings (⚙) for Sheet sync."
-          : "Offline: Will sync to Google Sheet when internet returns.";
+        card.classList.add("bg-red-50", "border-red-300");
+        icon.classList.add("bg-red-600");
+        icon.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+        title.classList.add("text-red-900");
+        sub.classList.add("text-red-700");
+        title.textContent = `Sheet Sync Failed — Saved Locally`;
+        sub.textContent = `Reason: ${syncResult.errorMsg} (Tap ⚙ → Test Connection)`;
       }
 
-      // Hide Form Card and Reveal Receipt Preview Section
       document.getElementById("entryFormCard").classList.add("hidden");
       document.getElementById("receiptPreviewSection").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
 
       saveBtn.disabled = false;
-      saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk text-base"></i><span>Save to Google Sheet & Generate Preview</span>`;
+      saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk text-base"></i><span>Save & Generate Receipt Preview</span>`;
     }
 
     // =========================================================================
-    // STEP 2 ACTION: SHARE SAVED RECEIPT PNG ON WHATSAPP
+    // STEP 2: SHARE SAVED RECEIPT PNG ON WHATSAPP
     // =========================================================================
     async function captureReceiptBlob() {
       const target = document.getElementById("receiptCaptureArea");
@@ -827,7 +1003,7 @@ Receipt No: ${lastSavedRecord.receiptId}`;
           window.open(waUrl, "_blank");
         }
       } catch (err) {
-        console.log("Share dialog dismissed or error:", err);
+        console.log("Share closed:", err);
       } finally {
         shareBtn.disabled = false;
         shareBtn.innerHTML = `<i class="fa-brands fa-whatsapp text-xl"></i><span>Share Receipt to +91 ${lastSavedRecord.rawPhone}</span>`;
@@ -843,120 +1019,84 @@ Receipt No: ${lastSavedRecord.receiptId}`;
     }
 
     // =========================================================================
-    // TAB 2: SUMMARY FETCHING
+    // ADMIN VIEW: DAILY COLLECTION BY VOLUNTEER ONLY
     // =========================================================================
     function switchTab(tab) {
       const entryEl = document.getElementById("tabEntry");
-      const summaryEl = document.getElementById("tabSummary");
+      const adminEl = document.getElementById("tabAdmin");
       const navEntry = document.getElementById("navEntryBtn");
-      const navSummary = document.getElementById("navSummaryBtn");
+      const navAdmin = document.getElementById("navAdminBtn");
 
       if (tab === "entry") {
         entryEl.classList.remove("hidden");
-        summaryEl.classList.add("hidden");
+        adminEl.classList.add("hidden");
         navEntry.classList.add("text-[#B71C1C]", "font-bold", "border-[#B71C1C]");
         navEntry.classList.remove("text-stone-500", "font-semibold", "border-transparent");
-        navSummary.classList.remove("text-[#B71C1C]", "font-bold", "border-[#B71C1C]");
-        navSummary.classList.add("text-stone-500", "font-semibold", "border-transparent");
+        navAdmin.classList.remove("text-[#B71C1C]", "font-bold", "border-[#B71C1C]");
+        navAdmin.classList.add("text-stone-500", "font-semibold", "border-transparent");
       } else {
+        if (!isAdminUnlocked) {
+          handleAdminHeaderClick();
+          return;
+        }
         entryEl.classList.add("hidden");
-        summaryEl.classList.remove("hidden");
-        navSummary.classList.add("text-[#B71C1C]", "font-bold", "border-[#B71C1C]");
-        navSummary.classList.remove("text-stone-500", "font-semibold", "border-transparent");
+        adminEl.classList.remove("hidden");
+        navAdmin.classList.add("text-[#B71C1C]", "font-bold", "border-[#B71C1C]");
+        navAdmin.classList.remove("text-stone-500", "font-semibold", "border-transparent");
         navEntry.classList.remove("text-[#B71C1C]", "font-bold", "border-[#B71C1C]");
         navEntry.classList.add("text-stone-500", "font-semibold", "border-transparent");
-        loadSummaryData();
+        loadAdminSummaryData();
       }
     }
 
-    async function loadSummaryData() {
+    async function loadAdminSummaryData() {
       const refreshBtn = document.getElementById("refreshSummaryBtn");
       refreshBtn.innerHTML = `<i class="fa-solid fa-rotate fa-spin"></i> Loading`;
 
       const scriptUrl = getScriptUrl();
-      let summaryPayload = null;
-
-      if (scriptUrl) {
-        try {
-          const res = await fetch(scriptUrl);
-          const json = await res.json();
-          if (json.status === "success") {
-            summaryPayload = json;
-          }
-        } catch (err) {
-          console.warn("Falling back to local summary:", err);
-        }
-      }
-
-      if (!summaryPayload) {
-        const todayIso = new Date().toISOString().slice(0, 10);
-        const localAll = JSON.parse(localStorage.getItem("temple_local_donations") || "[]");
-        const todayItems = localAll.filter((x) => x.date === todayIso);
-
-        let grandTotal = 0;
-        const colMap = {};
-        todayItems.forEach((item) => {
-          const amt = Number(item.amount) || 0;
-          grandTotal += amt;
-          if (!colMap[item.collector]) {
-            colMap[item.collector] = { collector: item.collector, total: 0, count: 0 };
-          }
-          colMap[item.collector].total += amt;
-          colMap[item.collector].count += 1;
-        });
-
-        summaryPayload = {
-          date: todayIso + (scriptUrl ? " (Offline Cache)" : " (Local Device)"),
-          grandTotal,
-          totalCount: todayItems.length,
-          byCollector: Object.values(colMap).sort((a, b) => b.total - a.total),
-          entries: todayItems
-        };
-      }
-
-      renderSummaryUI(summaryPayload);
-      refreshBtn.innerHTML = `<i class="fa-solid fa-rotate"></i> Refresh`;
-    }
-
-    function renderSummaryUI(data) {
-      document.getElementById("summaryDateLabel").textContent = `Today's Total (${data.date})`;
-      document.getElementById("summaryGrandTotal").textContent = `₹ ${formatIndianCurrency(data.grandTotal)}`;
-      document.getElementById("summaryCountLabel").textContent =
-        `${data.totalCount} receipt(s) across ${data.byCollector.length} volunteer(s)`;
-
       const volList = document.getElementById("volunteerBreakdownList");
-      if (data.byCollector.length === 0) {
-        volList.innerHTML = `<div class="bg-white p-4 rounded-xl border border-stone-200 text-center text-xs text-stone-500">No donations recorded yet today.</div>`;
-      } else {
-        volList.innerHTML = data.byCollector.map((v) => `
-          <div class="bg-white p-3.5 rounded-xl border border-stone-200 shadow-sm flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-full bg-amber-100 text-[#B71C1C] font-extrabold text-sm flex items-center justify-center border border-amber-300">
-                ${escapeHtml(v.collector.charAt(0))}
-              </div>
-              <div>
-                <p class="font-bold text-sm text-stone-800">${escapeHtml(v.collector)}</p>
-                <p class="text-[11px] text-stone-500">${v.count} receipt(s)</p>
-              </div>
-            </div>
-            <span class="font-extrabold text-base text-[#1B5E20]">₹ ${formatIndianCurrency(v.total)}</span>
-          </div>
-        `).join("");
+
+      if (!scriptUrl) {
+        volList.innerHTML = `<div class="bg-red-50 p-4 rounded-xl border border-red-200 text-center text-xs text-red-800">Google Apps Script URL is not set in Settings (⚙).</div>`;
+        refreshBtn.innerHTML = `<i class="fa-solid fa-rotate"></i> Refresh`;
+        return;
       }
 
-      const entriesList = document.getElementById("todayEntriesList");
-      if (data.entries.length === 0) {
-        entriesList.innerHTML = "";
-      } else {
-        entriesList.innerHTML = data.entries.map((item) => `
-          <div class="bg-white p-3 rounded-xl border border-stone-200 flex items-center justify-between">
-            <div>
-              <p class="font-bold text-sm text-stone-800 telugu-font">${escapeHtml(item.donorName)}</p>
-              <p class="text-[11px] text-stone-500">${escapeHtml(item.receiptId)} • By <strong>${escapeHtml(item.collector)}</strong> (${escapeHtml(item.paymentMode)})</p>
-            </div>
-            <span class="font-bold text-sm text-stone-900">₹ ${formatIndianCurrency(item.amount)}</span>
-          </div>
-        `).join("");
+      try {
+        const res = await fetch(scriptUrl);
+        const data = await res.json();
+
+        if (data.status === "success") {
+          document.getElementById("summaryDateLabel").textContent = `Today's Total (${data.date})`;
+          document.getElementById("summaryGrandTotal").textContent = `₹ ${formatIndianCurrency(data.grandTotal)}`;
+          document.getElementById("summaryCountLabel").textContent =
+            `${data.totalCount} total receipt(s) across ${data.byCollector.length} volunteer(s)`;
+
+          if (data.byCollector.length === 0) {
+            volList.innerHTML = `<div class="bg-white p-4 rounded-xl border border-stone-200 text-center text-xs text-stone-500">No donations recorded in Google Sheet today yet.</div>`;
+          } else {
+            volList.innerHTML = data.byCollector.map((v) => `
+              <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full bg-amber-100 text-[#B71C1C] font-extrabold text-base flex items-center justify-center border border-amber-300">
+                    ${escapeHtml(v.collector.charAt(0))}
+                  </div>
+                  <div>
+                    <p class="font-extrabold text-sm text-stone-900">${escapeHtml(v.collector)}</p>
+                    <p class="text-xs text-stone-500">${v.count} receipt(s) today</p>
+                  </div>
+                </div>
+                <span class="font-black text-lg text-[#1B5E20]">₹ ${formatIndianCurrency(v.total)}</span>
+              </div>
+            `).join("");
+          }
+        } else {
+          volList.innerHTML = `<div class="bg-red-50 p-4 rounded-xl border border-red-200 text-xs text-red-800">Script Error: ${escapeHtml(data.message)}</div>`;
+        }
+      } catch (err) {
+        volList.innerHTML = `<div class="bg-red-50 p-4 rounded-xl border border-red-200 text-xs text-red-800">Could not fetch live totals from Google Sheet. Tap <strong>⚙ → Test Connection</strong> to see the exact reason.</div>`;
+      } finally {
+        refreshBtn.innerHTML = `<i class="fa-solid fa-rotate"></i> Refresh`;
       }
     }
 
