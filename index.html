@@ -746,3 +746,434 @@ function handleWrite(data) {
       t.textContent = msg;
       t.classList.remove("hidden");
       setTimeout(() => t.classList.add("hidden"), 3400);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function handleAdminHeaderClick() {
+      if (isAdminUnlocked) {
+        switchTab("admin");
+      } else {
+        document.getElementById("adminPinInput").value = "";
+        openModal("adminPinModal");
+        setTimeout(() => document.getElementById("adminPinInput").focus(), 100);
+      }
+    }
+
+    function verifyAdminPin() {
+      const entered = document.getElementById("adminPinInput").value.trim();
+      const correctPin = localStorage.getItem("temple_admin_pin") || DEFAULTS.adminPin;
+      if (entered === correctPin) {
+        isAdminUnlocked = true;
+        closeModal("adminPinModal");
+        document.getElementById("adminLockBtn").textContent = "🔓";
+        document.getElementById("adminBottomNav").classList.remove("hidden");
+        switchTab("admin");
+        showToast("Admin View Unlocked");
+      } else {
+        showToast("Incorrect Admin PIN");
+      }
+    }
+
+    function lockAdminMode() {
+      isAdminUnlocked = false;
+      document.getElementById("adminLockBtn").textContent = "🔒";
+      document.getElementById("adminBottomNav").classList.add("hidden");
+      switchTab("entry");
+      showToast("Admin View Locked");
+    }
+
+    function openCollectorModal() {
+      document.getElementById("collectorInput").value = localStorage.getItem("temple_collector_id") || "";
+      openModal("collectorModal");
+    }
+
+    function saveCollectorId() {
+      const val = document.getElementById("collectorInput").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (!val) { showToast("Please enter a valid Volunteer ID"); return; }
+      localStorage.setItem("temple_collector_id", val);
+      document.getElementById("headerCollectorBadge").textContent = val;
+      closeModal("collectorModal");
+      showToast("Collector ID saved: " + val);
+    }
+
+    function openSettingsModal() {
+      document.getElementById("settingScriptUrl").value = localStorage.getItem("temple_script_url") || DEFAULTS.scriptUrl;
+      document.getElementById("settingAdminPin").value = localStorage.getItem("temple_admin_pin") || DEFAULTS.adminPin;
+      document.getElementById("settingTempleTe").value = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
+      document.getElementById("settingTempleEn").value = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
+      document.getElementById("settingTempleSub").value = localStorage.getItem("temple_sub") || DEFAULTS.templeSub;
+      document.getElementById("diagnosticBox").classList.add("hidden");
+      openModal("settingsModal");
+    }
+
+    function saveSettings() {
+      localStorage.setItem("temple_script_url", document.getElementById("settingScriptUrl").value.trim());
+      localStorage.setItem("temple_admin_pin", document.getElementById("settingAdminPin").value.trim() || DEFAULTS.adminPin);
+      localStorage.setItem("temple_name_te", document.getElementById("settingTempleTe").value.trim() || DEFAULTS.templeTe);
+      localStorage.setItem("temple_name_en", document.getElementById("settingTempleEn").value.trim() || DEFAULTS.templeEn);
+      localStorage.setItem("temple_sub", document.getElementById("settingTempleSub").value.trim() || DEFAULTS.templeSub);
+      applySavedSettings();
+      verifyLiveBannerOnLoad();
+      closeModal("settingsModal");
+      showToast("Settings saved!");
+    }
+
+    function applySavedSettings() {
+      document.getElementById("rcptTempleTelugu").textContent = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
+      document.getElementById("rcptTempleEnglish").textContent = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
+      document.getElementById("rcptTempleSub").textContent = localStorage.getItem("temple_sub") || DEFAULTS.templeSub;
+    }
+
+    function getScriptUrl() { return localStorage.getItem("temple_script_url") || DEFAULTS.scriptUrl; }
+    function openScriptModal() { openModal("scriptModal"); }
+
+    function copyAppsScript() {
+      const code = document.getElementById("appsScriptCodeBlock").textContent;
+      navigator.clipboard.writeText(code).then(() => showToast("Apps Script code copied!"));
+    }
+
+    async function testSheetConnection() {
+      const rawUrl = document.getElementById("settingScriptUrl").value.trim();
+      const box = document.getElementById("diagnosticBox");
+      const btn = document.getElementById("testConnBtn");
+      box.classList.remove("hidden", "err");
+
+      if (!rawUrl) {
+        box.classList.add("err");
+        box.innerHTML = "<strong>Missing URL:</strong> Paste your Google Apps Script Web App URL above first.";
+        return;
+      }
+      if (!rawUrl.endsWith("/exec")) {
+        box.classList.add("err");
+        box.innerHTML = "<strong>Wrong URL:</strong> URL must end with <code>/exec</code>.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Testing...";
+
+      try {
+        const res = await fetch(`${rawUrl}?action=ping`);
+        const text = await res.text();
+        try {
+          const json = JSON.parse(text);
+          if (json.status === "ok") {
+            box.innerHTML = `<strong>✅ Connected!</strong><br/>Sheet Tab: <code>${escapeHtml(json.sheetName)}</code> • Rows: <strong>${json.rowCount}</strong>`;
+          } else {
+            box.classList.add("err");
+            box.innerHTML = `<strong>Script Error:</strong> ${escapeHtml(json.message || text)}`;
+          }
+        } catch (e) {
+          box.classList.add("err");
+          box.innerHTML = "<strong>Permission Error:</strong> Google returned a login screen. Re-deploy Apps Script with <em>Who has access = Anyone</em> and <em>Version = New version</em>.";
+        }
+      } catch (e) {
+        box.classList.add("err");
+        box.innerHTML = "<strong>Network Error:</strong> Browser could not reach Google Apps Script.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Test Connection";
+      }
+    }
+
+    async function verifyLiveBannerOnLoad() {
+      const scriptUrl = getScriptUrl();
+      const statusEl = document.getElementById("syncStatusText");
+      const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
+      const retryBtn = document.getElementById("retryQueueBtn");
+
+      if (queue.length > 0) {
+        retryBtn.classList.remove("hidden");
+        document.getElementById("pendingCount").textContent = queue.length;
+      } else {
+        retryBtn.classList.add("hidden");
+      }
+
+      if (!scriptUrl) {
+        statusEl.innerHTML = "⚠️ Sheet URL not set. Tap ⚙️ to connect.";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${scriptUrl}?action=ping`);
+        const json = await res.json();
+        if (json.status === "ok") {
+          statusEl.innerHTML = `✅ Live Sheet Connected (Tab: <strong>${escapeHtml(json.sheetName)}</strong>)`;
+        } else {
+          statusEl.innerHTML = "❌ Sheet Error — tap ⚙️ → Test Connection";
+        }
+      } catch (e) {
+        statusEl.innerHTML = "❌ Sheet Not Reachable — tap ⚙️ → Test Connection";
+      }
+    }
+
+    function createReceiptId() {
+      const col = localStorage.getItem("temple_collector_id") || "VOL";
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${col}-${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    }
+
+    function formatIndianCurrency(num) {
+      return (Number(num) || 0).toLocaleString("en-IN");
+    }
+
+    function setQuickAmount(val) {
+      document.getElementById("donationAmount").value = val;
+    }
+
+    async function writeVerifiedToSheet(scriptUrl, record) {
+      const params = new URLSearchParams({
+        action: "add",
+        receiptId: record.receiptId,
+        collector: record.collector,
+        donorName: record.donorName,
+        phone: record.phone,
+        amount: String(record.amount),
+        paymentMode: record.paymentMode
+      });
+      const response = await fetch(`${scriptUrl}?${params.toString()}`);
+      const json = JSON.parse(await response.text());
+      if (json.status === "success" || json.status === "duplicate") return json;
+      throw new Error(json.message || "Sheet rejected write");
+    }
+
+    async function syncDonationRecord(record) {
+      const localList = JSON.parse(localStorage.getItem("temple_local_donations") || "[]");
+      localList.unshift(record);
+      localStorage.setItem("temple_local_donations", JSON.stringify(localList));
+
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) return { synced: false, errorMsg: "No Apps Script URL set in ⚙️ Settings." };
+
+      try {
+        const result = await writeVerifiedToSheet(scriptUrl, record);
+        return { synced: true, newLastRow: result.newLastRow };
+      } catch (err) {
+        const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
+        queue.push(record);
+        localStorage.setItem("temple_offline_queue", JSON.stringify(queue));
+        verifyLiveBannerOnLoad();
+        return { synced: false, errorMsg: err.message || "Could not reach Google Sheet." };
+      }
+    }
+
+    async function flushOfflineQueue() {
+      const scriptUrl = getScriptUrl();
+      if (!scriptUrl) return;
+      const queue = JSON.parse(localStorage.getItem("temple_offline_queue") || "[]");
+      if (queue.length === 0) return;
+
+      showToast("Syncing " + queue.length + " pending receipt(s)...");
+      const remaining = [];
+      for (const item of queue) {
+        try { await writeVerifiedToSheet(scriptUrl, item); } catch (e) { remaining.push(item); }
+      }
+      localStorage.setItem("temple_offline_queue", JSON.stringify(remaining));
+      verifyLiveBannerOnLoad();
+      showToast(remaining.length === 0 ? "All pending receipts synced!" : "Sync failed — check Test Connection.");
+    }
+
+    async function handleSaveDonation(e) {
+      e.preventDefault();
+      const donorName = document.getElementById("donorName").value.trim();
+      const amount = Number(document.getElementById("donationAmount").value.trim());
+      const rawPhone = document.getElementById("donorPhone").value.replace(/[^0-9]/g, "");
+      const paymentMode = document.getElementById("paymentMode").value;
+      const collector = localStorage.getItem("temple_collector_id") || "VOL";
+
+      if (!donorName || !amount || rawPhone.length !== 10) {
+        showToast("Please enter Name, Amount, and 10-digit Phone");
+        return;
+      }
+
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving to Google Sheet...";
+
+      const receiptId = createReceiptId();
+      const now = new Date();
+      const displayDate = now.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" }) +
+        " " + now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+
+      const record = {
+        date: now.toISOString().slice(0, 10),
+        displayDate, receiptId, collector, donorName, rawPhone,
+        phone: "+91" + rawPhone, amount, paymentMode
+      };
+
+      const syncResult = await syncDonationRecord(record);
+      lastSavedRecord = record;
+
+      if (embeddedIconDataUrl) document.getElementById("rcptTempleLogo").src = embeddedIconDataUrl;
+      document.getElementById("rcptIdPreview").textContent = record.receiptId;
+      document.getElementById("rcptDatePreview").textContent = record.displayDate;
+      document.getElementById("rcptDonorPreview").textContent = record.donorName;
+      document.getElementById("rcptAmountPreview").textContent = `₹ ${formatIndianCurrency(record.amount)} /-`;
+      document.getElementById("rcptModePreview").textContent = record.paymentMode;
+      document.getElementById("rcptCollectorPreview").textContent = record.collector;
+      document.getElementById("directShareBtnLabel").textContent = `Send Directly on WhatsApp (+91 ${record.rawPhone})`;
+
+      const card = document.getElementById("savedStatusCard");
+      const title = document.getElementById("savedBannerTitle");
+      const sub = document.getElementById("savedBannerSub");
+      card.classList.remove("err");
+
+      if (syncResult.synced) {
+        title.textContent = `✅ Verified in Google Sheet (Row #${syncResult.newLastRow || "Added"})`;
+        sub.textContent = `Receipt ${record.receiptId} saved. Tap green button to open donor's WhatsApp.`;
+      } else {
+        card.classList.add("err");
+        title.textContent = "⚠️ Sheet Sync Failed — Saved Locally";
+        sub.textContent = `Reason: ${syncResult.errorMsg}`;
+      }
+
+      document.getElementById("entryFormCard").classList.add("hidden");
+      document.getElementById("receiptPreviewSection").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = "💾 Save & Generate Receipt Preview";
+    }
+
+    function buildBilingualWhatsAppText(rec) {
+      const templeTe = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
+      const templeEn = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
+      const amtStr = formatIndianCurrency(rec.amount);
+
+      return `🙏 *శ్రీ మాత్రే నమః* 🙏\n` +
+        `*${templeTe}*\n` +
+        `_${templeEn}_\n\n` +
+        `📜 *విరాళ రసీదు / DONATION RECEIPT*\n` +
+        `• రసీదు నం / Receipt No: *${rec.receiptId}*\n` +
+        `• తేదీ / Date: ${rec.displayDate}\n` +
+        `• దాత పేరు / Donor: *${rec.donorName}*\n` +
+        `• విరాళం మొత్తం / Amount: *₹ ${amtStr} /-*\n` +
+        `• చెల్లింపు / Mode: ${rec.paymentMode}\n` +
+        `• స్వీకరించినవారు / Collector: ${rec.collector}\n\n` +
+        `మీ విరాళానికి హృదయపూర్వక ధన్యవాదాలు. భగవంతుని కృప ఎల్లప్పుడూ ఉండాలని కోరుకుంటూ.\n` +
+        `Thank you for your generous contribution.`;
+    }
+
+    function openDirectDonorWhatsApp() {
+      if (!lastSavedRecord) return;
+      const text = buildBilingualWhatsAppText(lastSavedRecord);
+      window.location.href = `https://wa.me/91${lastSavedRecord.rawPhone}?text=${encodeURIComponent(text)}`;
+    }
+
+    async function shareReceiptImageViaSheet() {
+      if (!lastSavedRecord) return;
+      const btn = document.getElementById("shareImageBtn");
+      btn.disabled = true;
+      btn.textContent = "Preparing...";
+      try {
+        const canvas = await html2canvas(document.getElementById("receiptCaptureArea"), {
+          scale: 3, useCORS: true, backgroundColor: "#FFFDE7"
+        });
+        const pngBlob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+        const pngFile = new File([pngBlob], `Temple_Receipt_${lastSavedRecord.receiptId}.png`, { type: "image/png" });
+        const caption = buildBilingualWhatsAppText(lastSavedRecord);
+
+        if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+          await navigator.share({ files: [pngFile], title: "Temple Donation Receipt", text: caption });
+        } else {
+          const url = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          a.href = url; a.download = `Receipt_${lastSavedRecord.receiptId}.png`; a.click();
+          URL.revokeObjectURL(url);
+          showToast("PNG Receipt downloaded!");
+        }
+      } catch (err) {} finally {
+        btn.disabled = false;
+        btn.textContent = "🖼️ Share Image Card";
+      }
+    }
+
+    function startNewEntry() {
+      document.getElementById("donationForm").reset();
+      lastSavedRecord = null;
+      document.getElementById("receiptPreviewSection").classList.add("hidden");
+      document.getElementById("entryFormCard").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchTab(tab) {
+      const entryEl = document.getElementById("tabEntry");
+      const adminEl = document.getElementById("tabAdmin");
+      const navEntry = document.getElementById("navEntryBtn");
+      const navAdmin = document.getElementById("navAdminBtn");
+
+      if (tab === "entry") {
+        entryEl.classList.remove("hidden");
+        adminEl.classList.add("hidden");
+        navEntry.classList.add("active");
+        navAdmin.classList.remove("active");
+      } else {
+        if (!isAdminUnlocked) { handleAdminHeaderClick(); return; }
+        entryEl.classList.add("hidden");
+        adminEl.classList.remove("hidden");
+        navAdmin.classList.add("active");
+        navEntry.classList.remove("active");
+        loadAdminSummaryData();
+      }
+    }
+
+    async function loadAdminSummaryData() {
+      const refreshBtn = document.getElementById("refreshSummaryBtn");
+      refreshBtn.textContent = "Loading...";
+      const scriptUrl = getScriptUrl();
+      const volList = document.getElementById("volunteerBreakdownList");
+
+      if (!scriptUrl) {
+        volList.innerHTML = `<div class="card" style="color:#B91C1C;font-size:12px;">Google Apps Script URL is not set in ⚙️ Settings.</div>`;
+        refreshBtn.textContent = "🔄 Refresh";
+        return;
+      }
+
+      try {
+        const res = await fetch(scriptUrl);
+        const data = await res.json();
+        if (data.status === "success") {
+          document.getElementById("summaryDateLabel").textContent = `Today's Total (${data.date})`;
+          document.getElementById("summaryGrandTotal").textContent = `₹ ${formatIndianCurrency(data.grandTotal)}`;
+          document.getElementById("summaryCountLabel").textContent =
+            `${data.totalCount} total receipt(s) across ${data.byCollector.length} volunteer(s)`;
+
+          if (data.byCollector.length === 0) {
+            volList.innerHTML = `<div class="card" style="text-align:center;font-size:12px;color:#78716C;">No donations recorded in Google Sheet today yet.</div>`;
+          } else {
+            volList.innerHTML = data.byCollector.map((v) => `
+              <div class="vol-card">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="vol-avatar">${escapeHtml(v.collector.charAt(0))}</div>
+                  <div>
+                    <p style="font-weight:800;font-size:14px;">${escapeHtml(v.collector)}</p>
+                    <p style="font-size:11px;color:#57534E;">${v.count} receipt(s) today</p>
+                  </div>
+                </div>
+                <span style="font-weight:900;font-size:17px;color:#1B5E20;">₹ ${formatIndianCurrency(v.total)}</span>
+              </div>
+            `).join("");
+          }
+        } else {
+          volList.innerHTML = `<div class="card" style="color:#B91C1C;font-size:12px;">Script Error: ${escapeHtml(data.message)}</div>`;
+        }
+      } catch (err) {
+        volList.innerHTML = `<div class="card" style="color:#B91C1C;font-size:12px;">Could not fetch live totals. Tap ⚙️ → Test Connection.</div>`;
+      } finally {
+        refreshBtn.textContent = "🔄 Refresh";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
