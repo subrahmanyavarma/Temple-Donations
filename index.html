@@ -1,304 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#B71C1C" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Temple Seva Receipt | ఆలయ విరాళ రసీదు</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="apple-touch-icon" href="icon.png" />
-
-  <!-- Google Fonts: Noto Sans Telugu & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- html2canvas for High-Res Bilingual PNG Receipt Generation -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-  <style>
-    body {
-      font-family: 'Inter', 'Noto Sans Telugu', sans-serif;
-      background-color: #FFF8E1;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .telugu-font {
-      font-family: 'Noto Sans Telugu', sans-serif;
-    }
-    .receipt-pattern {
-      background-color: #FFFDE7;
-      background-image: radial-gradient(#F57F17 0.45px, transparent 0.45px), radial-gradient(#F57F17 0.45px, #FFFDE7 0.45px);
-      background-size: 18px 18px;
-      background-position: 0 0, 9px 9px;
-    }
-    ::-webkit-scrollbar {
-      width: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D7CCC8;
-      border-radius: 4px;
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col max-w-md mx-auto shadow-2xl bg-[#FFF8E1] relative pb-20">
-
-  <!-- TOP APP BAR -->
-  <header class="bg-[#B71C1C] text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-full bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300">
-        <i class="fa-solid fa-gopuram text-lg"></i>
-      </div>
-      <div>
-        <h1 class="font-bold text-base leading-tight">Temple Seva Receipt</h1>
-        <p class="text-[11px] text-amber-200 telugu-font">ఆలయ నిర్మాణ విరాళ రసీదు</p>
-      </div>
-    </div>
-
-    <div class="flex items-center gap-1.5">
-      <!-- Collector ID Badge -->
-      <button onclick="openCollectorModal()" class="bg-red-900/80 hover:bg-red-950 border border-amber-400/40 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition">
-        <i class="fa-solid fa-user-tag text-[11px]"></i>
-        <span id="headerCollectorBadge">SET ID</span>
-      </button>
-
-      <!-- Admin Unlock / Lock Button -->
-      <button onclick="handleAdminHeaderClick()" id="adminLockBtn" title="Admin Dashboard" class="w-9 h-9 rounded-lg bg-red-900/60 hover:bg-red-950 flex items-center justify-center text-amber-100 transition">
-        <i class="fa-solid fa-lock" id="adminLockIcon"></i>
-      </button>
-
-      <!-- Settings & Diagnostics Button -->
-      <button onclick="openSettingsModal()" title="Settings & Connection Test" class="w-9 h-9 rounded-lg bg-red-900/60 hover:bg-red-950 flex items-center justify-center text-amber-100 transition">
-        <i class="fa-solid fa-gear"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- LIVE CONNECTION STATUS BAR -->
-  <div id="syncBanner" class="bg-amber-100 border-b border-amber-300 px-4 py-1.5 text-xs text-amber-900 flex items-center justify-between">
-    <span id="syncStatusText"><i class="fa-solid fa-circle-info mr-1 text-amber-700"></i> Checking Sheet connection...</span>
-    <button id="retryQueueBtn" onclick="flushOfflineQueue()" class="hidden bg-amber-700 text-white px-2 py-0.5 rounded text-[11px] font-semibold">
-      Sync Pending (<span id="pendingCount">0</span>)
-    </button>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- VIEW 1 (ALL VOLUNTEERS): ENTER DETAILS -> SAVE -> PREVIEW & SHARE     -->
-  <!-- ===================================================================== -->
-  <main id="tabEntry" class="p-4 space-y-4 flex-1">
-
-    <!-- STEP 1: DONOR ENTRY FORM -->
-    <div id="entryFormCard" class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
-      <div class="flex items-center justify-between border-b border-stone-100 pb-2.5 mb-3.5">
-        <span class="text-xs font-extrabold text-[#B71C1C] uppercase tracking-wider">
-          Step 1: Enter Donor Details
-        </span>
-        <span class="text-[11px] font-semibold text-stone-500 telugu-font">దాత వివరాలు</span>
-      </div>
-
-      <form id="donationForm" onsubmit="handleSaveDonation(event)" class="space-y-3.5">
-        <!-- Donor Name -->
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-            Donor Name / దాత పేరు <span class="text-red-600">*</span>
-          </label>
-          <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-stone-400">
-              <i class="fa-solid fa-user"></i>
-            </span>
-            <input type="text" id="donorName" required
-              placeholder="Enter donor full name (English or తెలుగు)"
-              class="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent" />
-          </div>
-        </div>
-
-        <!-- Donation Amount -->
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-            Donation Amount (₹) / విరాళం మొత్తం <span class="text-red-600">*</span>
-          </label>
-          <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-stone-500 font-bold">
-              ₹
-            </span>
-            <input type="number" id="donationAmount" required min="1" step="any"
-              placeholder="e.g., 1116"
-              class="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-base font-bold text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent" />
-          </div>
-          <!-- Quick Amount Chips -->
-          <div class="flex gap-1.5 mt-1.5 overflow-x-auto pb-1">
-            <button type="button" onclick="setQuickAmount(116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹116</button>
-            <button type="button" onclick="setQuickAmount(516)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹516</button>
-            <button type="button" onclick="setQuickAmount(1116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹1,116</button>
-            <button type="button" onclick="setQuickAmount(5116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹5,116</button>
-            <button type="button" onclick="setQuickAmount(10116)" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">₹10,116</button>
-          </div>
-        </div>
-
-        <!-- Donor WhatsApp Phone Number -->
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-            WhatsApp Phone Number / ఫోన్ నంబర్ <span class="text-red-600">*</span>
-          </label>
-          <div class="relative flex">
-            <span class="inline-flex items-center px-3 bg-stone-100 border border-r-0 border-stone-300 rounded-l-xl text-sm font-bold text-stone-600">
-              +91
-            </span>
-            <input type="tel" id="donorPhone" required maxlength="10" pattern="[0-9]{10}"
-              placeholder="10-digit mobile number"
-              class="w-full px-3 py-2.5 bg-stone-50 border border-stone-300 rounded-r-xl text-sm font-semibold tracking-wide focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] focus:border-transparent" />
-          </div>
-        </div>
-
-        <!-- Payment Mode -->
-        <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1 telugu-font">
-            Payment Mode / చెల్లింపు విధానం
-          </label>
-          <select id="paymentMode"
-            class="w-full px-3 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B71C1C] telugu-font">
-            <option value="Cash / నగదు">Cash / నగదు</option>
-            <option value="UPI / PhonePe / GPay">UPI / PhonePe / GPay</option>
-            <option value="Bank Transfer / Cheque">Bank Transfer / Cheque</option>
-          </select>
-        </div>
-
-        <!-- SAVE BUTTON -->
-        <button type="submit" id="saveBtn"
-          class="w-full py-3.5 px-4 bg-[#B71C1C] hover:bg-red-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2 text-sm transition">
-          <i class="fa-solid fa-floppy-disk text-base"></i>
-          <span>Save & Generate Receipt Preview</span>
-        </button>
-      </form>
-    </div>
-
-    <!-- STEP 2: SAVED RECEIPT PREVIEW & WHATSAPP SHARE (Shown AFTER Save) -->
-    <div id="receiptPreviewSection" class="hidden space-y-3.5">
-      <!-- Confirmation Banner -->
-      <div id="savedStatusCard" class="bg-green-50 border border-green-300 rounded-xl p-3 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div id="savedStatusIcon" class="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-check"></i>
-          </div>
-          <div>
-            <p class="text-xs font-extrabold text-green-900" id="savedBannerTitle">Saved to Google Sheet!</p>
-            <p class="text-[11px] text-green-700" id="savedBannerSub">Verify receipt below & share on WhatsApp</p>
-          </div>
-        </div>
-        <button type="button" onclick="startNewEntry()" class="text-xs font-bold text-[#B71C1C] bg-white border border-red-200 px-2.5 py-1.5 rounded-lg shadow-sm shrink-0">
-          + New Entry
-        </button>
-      </div>
-
-      <!-- CAPTURE TARGET ELEMENT -->
-      <div id="receiptCaptureArea" class="receipt-pattern border-[3px] border-[#B71C1C] rounded-2xl p-4 shadow-md relative overflow-hidden">
-        <div class="text-center">
-          <p class="text-xs font-bold text-[#B71C1C] telugu-font">॥ శ్రీ మాత్రే నమః ॥</p>
-          <h2 id="rcptTempleTelugu" class="text-lg font-extrabold text-[#880E4F] telugu-font leading-snug mt-0.5">
-            శ్రీ మహాలక్ష్మి అమ్మవారి దేవస్థానం కేశవరం
-          </h2>
-          <p id="rcptTempleEnglish" class="text-xs font-extrabold text-stone-800 tracking-wide uppercase">
-            SRI MAHALAKSHMI TEMPLE
-          </p>
-          <p id="rcptTempleSub" class="text-[11px] text-stone-600 telugu-font mt-0.5">
-            ఆలయ నిర్మాణ నిధి • Temple Construction Fund
-          </p>
-        </div>
-
-        <div class="my-2.5 border-t-2 border-dashed border-[#B71C1C]/40"></div>
-
-        <div class="flex justify-center mb-3">
-          <span class="bg-[#B71C1C] text-white text-[11px] font-bold px-3.5 py-1 rounded-full tracking-wide telugu-font shadow-sm">
-            విరాళ రసీదు • DONATION RECEIPT
-          </span>
-        </div>
-
-        <div class="flex justify-between items-center text-[11px] font-semibold text-stone-700 bg-amber-100/70 px-2.5 py-1.5 rounded-lg border border-amber-200 mb-3">
-          <span>No: <strong id="rcptIdPreview" class="text-stone-900">GOPI-0000</strong></span>
-          <span id="rcptDatePreview">14/12/2026</span>
-        </div>
-
-        <div class="mb-3">
-          <p class="text-[11px] text-stone-500 telugu-font">దాత పేరు / Received with thanks from:</p>
-          <p id="rcptDonorPreview" class="text-lg font-extrabold text-stone-900 telugu-font border-b border-stone-300 pb-1 mt-0.5">
-            Donor Name
-          </p>
-        </div>
-
-        <div class="bg-[#FFECB3] border border-[#FF8F00] rounded-xl p-3 flex items-center justify-between mb-3">
-          <div>
-            <p class="text-xs font-bold text-stone-800 telugu-font">విరాళం మొత్తం</p>
-            <p class="text-[11px] font-semibold text-stone-600">Donation Amount</p>
-          </div>
-          <div class="text-right">
-            <span id="rcptAmountPreview" class="text-2xl font-black text-[#B71C1C]">₹ 0 /-</span>
-          </div>
-        </div>
-
-        <div class="flex justify-between items-center text-[11px] text-stone-700 font-medium mb-2">
-          <span class="telugu-font">Mode: <strong id="rcptModePreview">Cash / నగదు</strong></span>
-          <span>Collector: <strong id="rcptCollectorPreview">GOPI</strong></span>
-        </div>
-
-        <div class="border-t border-stone-300 pt-2 text-center">
-          <p class="text-[10px] font-semibold text-stone-700 telugu-font leading-relaxed">
-            లోకాః సమస్తాః సుఖినో భవంతు • భగవంతుని కృప ఎల్లప్పుడూ ఉండాలని కోరుకుంటూ
-          </p>
-        </div>
-      </div>
-
-      <!-- SHARE & DOWNLOAD ACTION BUTTONS -->
-      <div class="space-y-2 pt-1">
-        <button type="button" id="shareWhatsAppBtn" onclick="shareSavedReceipt()"
-          class="w-full py-3.5 px-4 bg-[#1B5E20] hover:bg-green-900 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg flex items-center justify-center gap-2.5 text-sm transition">
-          <i class="fa-brands fa-whatsapp text-xl"></i>
-          <span id="shareBtnLabel">Share Receipt on WhatsApp</span>
-        </button>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="downloadSavedReceiptPng()"
-            class="py-2.5 px-3 bg-white hover:bg-stone-50 text-stone-800 font-bold rounded-xl border border-stone-300 text-xs flex items-center justify-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-download text-[#B71C1C]"></i> Download PNG
-          </button>
-          <button type="button" onclick="startNewEntry()"
-            class="py-2.5 px-3 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-xl border border-amber-300 text-xs flex items-center justify-center gap-1.5">
-            <i class="fa-solid fa-plus"></i> Next Donor
-          </button>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- VIEW 2 (ADMIN ONLY): DAILY COLLECTION BY VOLUNTEER                    -->
-  <!-- ===================================================================== -->
-  <section id="tabAdmin" class="hidden p-4 space-y-4 flex-1">
-    <div class="bg-gradient-to-br from-[#B71C1C] to-[#E65100] text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
-      <div class="flex justify-between items-start">
-        <div>
-          <span class="bg-black/25 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Admin View Only</span>
-          <p class="text-xs text-amber-100 font-semibold mt-1.5" id="summaryDateLabel">Today's Total Collection</p>
-          <h2 class="text-3xl font-black mt-0.5" id="summaryGrandTotal">₹ 0</h2>
-          <p class="text-xs text-amber-100 mt-1" id="summaryCountLabel">0 receipts across 0 volunteer(s)</p>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <button onclick="loadAdminSummaryData()" id="refreshSummaryBtn" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-rotate"></i> Refresh
-          </button>
-          <button onclick="lockAdminMode()" class="bg-black/25 hover:bg-black/40 text-amber-200 px-3 py-1 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1">
-            <i class="fa-solid fa-lock"></i> Lock
-          </button>
-        </div>
-      </div>
-    </div>
 
     <!-- Per-Volunteer Daily Collection Cards -->
     <div>
@@ -393,7 +92,6 @@
             <i class="fa-solid fa-stethoscope"></i> Test Connection
           </button>
         </div>
-        <!-- Diagnostic Result Box -->
         <div id="diagnosticBox" class="hidden mt-2 p-2.5 rounded-xl text-[11px] leading-relaxed border"></div>
       </div>
 
@@ -460,7 +158,6 @@ function doPost(e) {
 function doGet(e) {
   const p = (e && e.parameter) ? e.parameter : {};
 
-  // 1. Ping test from app's "Test Connection" button
   if (p.action === "ping") {
     const sheet = getTargetSheet();
     return jsonOut({
@@ -470,12 +167,10 @@ function doGet(e) {
     });
   }
 
-  // 2. Save new donation row (Verified GET write)
   if (p.action === "add") {
     return handleWrite(p);
   }
 
-  // 3. Admin Summary: Daily collection per volunteer
   const sheet = getTargetSheet();
   const lastRow = sheet.getLastRow();
   const today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
@@ -520,7 +215,6 @@ function handleWrite(data) {
     const ts = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
     const lastRow = sheet.getLastRow();
 
-    // Create header row automatically if sheet is completely empty
     if (lastRow === 0) {
       sheet.appendRow(["Timestamp", "Receipt ID", "Collector", "Donor Name", "Phone", "Amount", "Mode"]);
     } else if (lastRow > 1 && data.receiptId) {
@@ -571,10 +265,12 @@ function handleWrite(data) {
 
     let lastSavedRecord = null;
     let isAdminUnlocked = false;
+    let embeddedIconDataUrl = null;
 
     window.addEventListener("DOMContentLoaded", () => {
       applySavedSettings();
       verifyLiveBannerOnLoad();
+      preloadIconAsBase64();
 
       const collector = localStorage.getItem("temple_collector_id");
       if (!collector) {
@@ -583,6 +279,30 @@ function handleWrite(data) {
         document.getElementById("headerCollectorBadge").textContent = collector;
       }
     });
+
+    // Convert icon.png into a base64 Data URL so html2canvas always renders it inside the receipt PNG
+    async function preloadIconAsBase64() {
+      const candidates = ["icon.png", "icon.png.png"];
+      for (const path of candidates) {
+        try {
+          const res = await fetch(path);
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            embeddedIconDataUrl = reader.result;
+            const headerImg = document.getElementById("headerTempleIcon");
+            const rcptImg = document.getElementById("rcptTempleLogo");
+            if (headerImg) headerImg.src = embeddedIconDataUrl;
+            if (rcptImg) rcptImg.src = embeddedIconDataUrl;
+          };
+          reader.readAsDataURL(blob);
+          break;
+        } catch (e) {
+          // Try next filename
+        }
+      }
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -702,7 +422,6 @@ function handleWrite(data) {
       });
     }
 
-    // Real CORS-verified GET ping to diagnose exact Google Sheet errors
     async function testSheetConnection() {
       const rawUrl = document.getElementById("settingScriptUrl").value.trim();
       const box = document.getElementById("diagnosticBox");
@@ -783,7 +502,7 @@ function handleWrite(data) {
     }
 
     // =========================================================================
-    // VERIFIED GOOGLE SHEET WRITE (Reads actual JSON response from Google!)
+    // VERIFIED GOOGLE SHEET WRITE
     // =========================================================================
     function createReceiptId() {
       const col = localStorage.getItem("temple_collector_id") || "VOL";
@@ -815,7 +534,7 @@ function handleWrite(data) {
 
       const response = await fetch(`${scriptUrl}?${params.toString()}`);
       const text = await response.text();
-      const json = JSON.parse(text); // Throws if Google returned HTML login screen
+      const json = JSON.parse(text);
 
       if (json.status === "success" || json.status === "duplicate") {
         return json;
@@ -908,13 +627,16 @@ function handleWrite(data) {
       lastSavedRecord = record;
 
       // Populate Receipt Card
+      if (embeddedIconDataUrl) {
+        document.getElementById("rcptTempleLogo").src = embeddedIconDataUrl;
+      }
       document.getElementById("rcptIdPreview").textContent = record.receiptId;
       document.getElementById("rcptDatePreview").textContent = record.displayDate;
       document.getElementById("rcptDonorPreview").textContent = record.donorName;
       document.getElementById("rcptAmountPreview").textContent = `₹ ${formatIndianCurrency(record.amount)} /-`;
       document.getElementById("rcptModePreview").textContent = record.paymentMode;
       document.getElementById("rcptCollectorPreview").textContent = record.collector;
-      document.getElementById("shareBtnLabel").textContent = `Share Receipt to +91 ${record.rawPhone}`;
+      document.getElementById("directShareBtnLabel").textContent = `Send Directly on WhatsApp (+91 ${record.rawPhone})`;
 
       const card = document.getElementById("savedStatusCard");
       const icon = document.getElementById("savedStatusIcon");
@@ -933,7 +655,7 @@ function handleWrite(data) {
         title.classList.add("text-green-900");
         sub.classList.add("text-green-700");
         title.textContent = `Verified in Google Sheet (Row #${syncResult.newLastRow || "Added"})`;
-        sub.textContent = `Receipt ${record.receiptId} saved. Tap green button to share.`;
+        sub.textContent = `Receipt ${record.receiptId} saved. Tap green button to open donor's WhatsApp.`;
       } else {
         card.classList.add("bg-red-50", "border-red-300");
         icon.classList.add("bg-red-600");
@@ -941,7 +663,7 @@ function handleWrite(data) {
         title.classList.add("text-red-900");
         sub.classList.add("text-red-700");
         title.textContent = `Sheet Sync Failed — Saved Locally`;
-        sub.textContent = `Reason: ${syncResult.errorMsg} (Tap ⚙ → Test Connection)`;
+        sub.textContent = `Reason: ${syncResult.errorMsg}`;
       }
 
       document.getElementById("entryFormCard").classList.add("hidden");
@@ -953,8 +675,49 @@ function handleWrite(data) {
     }
 
     // =========================================================================
-    // STEP 2: SHARE SAVED RECEIPT PNG ON WHATSAPP
+    // STEP 2: DIRECT WHATSAPP TO DONOR NUMBER (NO CONTACT PICKER!)
     // =========================================================================
+    function buildBilingualWhatsAppText(rec) {
+      const templeTe = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
+      const templeEn = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
+      const amtStr = formatIndianCurrency(rec.amount);
+
+      return `🙏 *శ్రీ మాత్రే నమః* 🙏
+` +
+        `*${templeTe}*
+` +
+        `_${templeEn}_
+
+` +
+        `📜 *విరాళ రసీదు / DONATION RECEIPT*
+` +
+        `• రసీదు నం / Receipt No: *${rec.receiptId}*
+` +
+        `• తేదీ / Date: ${rec.displayDate}
+` +
+        `• దాత పేరు / Donor: *${rec.donorName}*
+` +
+        `• విరాళం మొత్తం / Amount: *₹ ${amtStr} /-*
+` +
+        `• చెల్లింపు / Mode: ${rec.paymentMode}
+` +
+        `• స్వీకరించినవారు / Collector: ${rec.collector}
+
+` +
+        `మీ విరాళానికి హృదయపూర్వక ధన్యవాదాలు. భగవంతుని కృప ఎల్లప్పుడూ ఉండాలని కోరుకుంటూ.
+` +
+        `Thank you for your generous contribution.`;
+    }
+
+    // Opens WhatsApp directly into the donor's chat (+91XXXXXXXXXX) with zero extra steps
+    function openDirectDonorWhatsApp() {
+      if (!lastSavedRecord) return;
+      const text = buildBilingualWhatsAppText(lastSavedRecord);
+      const waUrl = `https://wa.me/91${lastSavedRecord.rawPhone}?text=${encodeURIComponent(text)}`;
+      window.location.href = waUrl;
+    }
+
+    // Optional: Share PNG image card via Android Share Sheet
     async function captureReceiptBlob() {
       const target = document.getElementById("receiptCaptureArea");
       const canvas = await html2canvas(target, {
@@ -965,34 +728,16 @@ function handleWrite(data) {
       return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     }
 
-    async function downloadSavedReceiptPng() {
+    async function shareReceiptImageViaSheet() {
       if (!lastSavedRecord) return;
-      const blob = await captureReceiptBlob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Receipt_${lastSavedRecord.receiptId}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    async function shareSavedReceipt() {
-      if (!lastSavedRecord) return;
-      const shareBtn = document.getElementById("shareWhatsAppBtn");
-      shareBtn.disabled = true;
-      shareBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-lg"></i><span>Preparing Receipt Image...</span>`;
+      const btn = document.getElementById("shareImageBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Preparing...`;
 
       try {
         const pngBlob = await captureReceiptBlob();
         const pngFile = new File([pngBlob], `Temple_Receipt_${lastSavedRecord.receiptId}.png`, { type: "image/png" });
-
-        const templeTe = localStorage.getItem("temple_name_te") || DEFAULTS.templeTe;
-        const templeEn = localStorage.getItem("temple_name_en") || DEFAULTS.templeEn;
-        const caption = `🙏 నమస్కారం ${lastSavedRecord.donorName} గారు,
-${templeTe} నిర్మాణ నిధికి మీరు అందించిన ₹${formatIndianCurrency(lastSavedRecord.amount)} విరాళానికి హృదయపూర్వక ధన్యవాదాలు.
-
-Thank you ${lastSavedRecord.donorName} for your generous donation of ₹${formatIndianCurrency(lastSavedRecord.amount)} towards ${templeEn}.
-Receipt No: ${lastSavedRecord.receiptId}`;
+        const caption = buildBilingualWhatsAppText(lastSavedRecord);
 
         if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
           await navigator.share({
@@ -1001,15 +746,19 @@ Receipt No: ${lastSavedRecord.receiptId}`;
             text: caption
           });
         } else {
-          await downloadSavedReceiptPng();
-          const waUrl = `https://wa.me/91${lastSavedRecord.rawPhone}?text=${encodeURIComponent(caption)}`;
-          window.open(waUrl, "_blank");
+          const url = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `Receipt_${lastSavedRecord.receiptId}.png`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("PNG Receipt downloaded!");
         }
       } catch (err) {
         console.log("Share closed:", err);
       } finally {
-        shareBtn.disabled = false;
-        shareBtn.innerHTML = `<i class="fa-brands fa-whatsapp text-xl"></i><span>Share Receipt to +91 ${lastSavedRecord.rawPhone}</span>`;
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-image text-[#1B5E20]"></i> Share Image Card`;
       }
     }
 
